@@ -102,28 +102,39 @@ test.describe('⚡ Playwright Core Capabilities & Advanced APIs', () => {
     const context = await browser.newContext();
     await applyMockRoute(context);
 
-    // Start Tracing Chunk
-    await context.tracing.startChunk({ title: 'Custom Trace' });
+    // Ensure tracing is started if not auto-managed by config
+    await context.tracing.startChunk({ title: 'Custom Trace' }).catch(async () => {
+      await context.tracing.start({ screenshots: true, snapshots: true, sources: true }).catch(() => {});
+      await context.tracing.startChunk({ title: 'Custom Trace' }).catch(() => {});
+    });
 
     const page = await context.newPage();
     await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 30_000 });
 
-    const tracePath = path.join(process.cwd(), `test-results/custom-trace-${testInfo.workerIndex}.zip`);
+    const resultsDir = path.resolve(__dirname, '../../test-results');
+    if (!fs.existsSync(resultsDir)) {
+      fs.mkdirSync(resultsDir, { recursive: true });
+    }
+    const tracePath = path.join(resultsDir, `custom-trace-${testInfo.workerIndex}.zip`);
 
-    // Stop & Save Trace Zip
+    // Stop chunk and persist trace to custom file
     await context.tracing.stopChunk({ path: tracePath });
     console.log(`🔍 Trace saved to: ${tracePath}`);
 
     expect(fs.existsSync(tracePath)).toBe(true);
-    await context.tracing.startChunk().catch(() => { });
-    await context.close();
+    await page.close().catch(() => {});
+    await context.close().catch(() => {});
   });
 
   // ───────────────────────────────────────────────────────────────────────────
   // 4. STORAGE STATE (Session Cookies & LocalStorage Persistence)
   // ───────────────────────────────────────────────────────────────────────────
   test('4. STORAGE STATE — Save & Restore session state to bypass login flows', async ({ browser }, testInfo) => {
-    const authFile = path.join(process.cwd(), `test-results/user-session-${testInfo.workerIndex}.json`);
+    const resultsDir = path.resolve(__dirname, '../../test-results');
+    if (!fs.existsSync(resultsDir)) {
+      fs.mkdirSync(resultsDir, { recursive: true });
+    }
+    const authFile = path.join(resultsDir, `user-session-${testInfo.workerIndex}.json`);
 
     // Phase A: Setup Authentication & Save State
     const initContext = await browser.newContext();

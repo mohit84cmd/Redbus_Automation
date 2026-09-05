@@ -1,9 +1,10 @@
 // =============================================================================
 // BusResultsPage.ts – Search Results + Seat Selection Page Object
 // Refactored to delegate actions to Filter, SeatLayout, and BusList sections.
+// Implements filtered locators (.filter({ hasText }) + getByRole) and POM value returns.
 // =============================================================================
 
-import { Page, expect } from '@playwright/test';
+import { Page, expect, Locator } from '@playwright/test';
 import { BasePage }     from './BasePage';
 import { FilterSection } from './sections/FilterSection';
 import { SeatLayoutSection } from './sections/SeatLayoutSection';
@@ -25,6 +26,15 @@ const SEL = {
   priceRangeMax:  'input[name*="max"], .rc-slider-handle:last-child',
 };
 
+export type BusCardDetails = {
+  name: string;
+  departure: string;
+  arrival: string;
+  duration: string;
+  price: string;
+  seats: string;
+};
+
 export class BusResultsPage extends BasePage {
   readonly filters: FilterSection;
   readonly seatLayout: SeatLayoutSection;
@@ -37,20 +47,37 @@ export class BusResultsPage extends BasePage {
     this.busList = new BusListSection(page);
   }
 
+  // ─── Filtered Locators Pattern ──────────────────────────────────────────────
+
+  /**
+   * Returns a Locator for a specific bus operator using Playwright's .filter({ hasText }).
+   */
+  getBusCardByOperator(operatorName: string): Locator {
+    return this.page.locator(SEL.busItem).filter({ hasText: operatorName });
+  }
+
   // ─── XHR Results Loading ───────────────────────────────────────────────────
 
-  async waitForResultsViaAPI(timeout = 30_000): Promise<void> {
+  async waitForResultsViaAPI(timeout = 5_000): Promise<void> {
+    const existingCount = await this.page.locator(SEL.busItem).count().catch(() => 0);
+    if (existingCount > 0) {
+      console.log(`✅ Bus results already available in DOM (${existingCount} items)`);
+      return;
+    }
+
     try {
-      await this.waitForSearchResultsAPI(timeout);
-      console.log('✅ Bus results loaded via XHR intercept');
+      await Promise.race([
+        this.waitForSearchResultsAPI(timeout),
+        this.page.waitForSelector(SEL.busItem, { state: 'attached', timeout }),
+      ]);
+      console.log('✅ Bus results loaded via XHR / DOM');
     } catch (e: any) {
       console.warn(`⚠️ XHR intercept missed or timed out: ${e.message}`);
     }
-    
-    // Always wait for the DOM results list to be rendered and attached
+
     await this.page.waitForSelector(SEL.busItem, {
       state: 'attached',
-      timeout: 15_000,
+      timeout: 10_000,
     }).catch(() => {});
   }
 
@@ -62,14 +89,13 @@ export class BusResultsPage extends BasePage {
       console.warn(`⚠️ Seat layout XHR missed or timed out: ${e.message}`);
     }
 
-    // Always wait for the DOM seat layout to be rendered and visible
     await this.page.waitForSelector('.seat-container, .layout-block, [class*="seat-layout"], .canvaswrapper___86zip, .deckWrapper___y3hHf', {
       state: 'visible',
       timeout,
     });
   }
 
-  // ─── Delegated BusList Methods (Backward Compatibility) ────────────────────
+  // ─── Delegated BusList & Detail Value Return Methods ─────────────────────────
 
   async getBusCount(): Promise<number> {
     return this.busList.getBusCount();
@@ -95,26 +121,33 @@ export class BusResultsPage extends BasePage {
     return this.page.locator(SEL.noResults).first().isVisible().catch(() => false);
   }
 
-  async getFirstBusDetails(): Promise<{
-    name: string;
-    departure: string;
-    arrival: string;
-    duration: string;
-    price: string;
-    seats: string;
-  }> {
-    const first = this.page.locator(SEL.busItem).first();
-    return {
-      name:      (await first.locator(SEL.busName).first().textContent())?.trim()        ?? '',
-      departure: (await first.locator(SEL.departureTime).first().textContent())?.trim()  ?? '',
-      arrival:   (await first.locator(SEL.arrivalTime).first().textContent())?.trim()    ?? '',
-      duration:  (await first.locator(SEL.duration).first().textContent())?.trim()       ?? '',
-      price:     (await first.locator(SEL.price).first().textContent())?.trim()          ?? '',
-      seats:     (await first.locator(SEL.seatsAvailable).first().textContent())?.trim() ?? '',
+  /**
+   * POM Method returning bus details object for downstream assertions.
+   * If operatorName is provided, uses .filter({ hasText: operatorName }); otherwise targets the first bus item.
+   */
+  async getBusDetailsForOperator(operatorName?: string): Promise<BusCardDetails> {
+    const card = operatorName 
+      ? this.getBusCardByOperator(operatorName).first()
+      : this.page.locator(SEL.busItem).first();
+
+    const details: BusCardDetails = {
+      name:      (await card.locator(SEL.busName).first().textContent())?.trim()        ?? '',
+      departure: (await card.locator(SEL.departureTime).first().textContent())?.trim()  ?? '',
+      arrival:   (await card.locator(SEL.arrivalTime).first().textContent())?.trim()    ?? '',
+      duration:  (await card.locator(SEL.duration).first().textContent())?.trim()       ?? '',
+      price:     (await card.locator(SEL.price).first().textContent())?.trim()          ?? '',
+      seats:     (await card.locator(SEL.seatsAvailable).first().textContent())?.trim() ?? '',
     };
+
+    console.log(`🚌 Extracted details for bus "${details.name || operatorName || 'First'}": Price=${details.price}, Seats=${details.seats}`);
+    return details;
   }
 
-  // ─── Delegated Filter Methods (Backward Compatibility) ─────────────────────
+  async getFirstBusDetails(): Promise<BusCardDetails> {
+    return this.getBusDetailsForOperator();
+  }
+
+  // ─── Delegated Filter Methods ──────────────────────────────────────────────
 
   async applyACFilter(): Promise<void> {
     await this.filters.applyACFilter();
@@ -135,7 +168,6 @@ export class BusResultsPage extends BasePage {
   async clearAllFilters(): Promise<void> {
     const clearBtn = this.page.locator(SEL.clearFilter).first();
     if (await clearBtn.isVisible({ timeout: 3000 })) {
-      const startCount = this.getCapturedResponses('busSearch').length;
       await clearBtn.click();
       await this.waitForSearchResultsAPI(10_000).catch(() =>
         this.page.waitForTimeout(2000),
@@ -162,22 +194,31 @@ export class BusResultsPage extends BasePage {
     }
   }
 
-  // ─── Delegated SeatLayout Methods (Backward Compatibility) ─────────────────
+  // ─── Delegated SeatLayout & Operator Selection Methods ──────────────────────
+
+  /**
+   * Opens seat layout for a named bus operator using .filter({ hasText: operatorName }) and getByRole.
+   */
+  async clickViewSeatsForOperator(operatorName: string): Promise<void> {
+    await this.seatLayout.clickViewSeatsForOperator(operatorName);
+    await this.dismissLoginModal();
+  }
 
   async clickViewSeatsForFirst(): Promise<void> {
     await this.seatLayout.clickViewSeatsForFirst();
     await this.dismissLoginModal();
   }
 
-  async selectFirstAvailableSeat(): Promise<string> {
-    const seats = this.page.locator('span[role="button"][aria-label*="available"], span[class*="sleeper"]:not(:has-text("Sold")), span[class*="seat"]:not(:has-text("Sold")), .seat.available, .seat-block.available, [class*="available"] .seat');
-    const count = await seats.count();
-    if (count === 0) throw new Error('No available seats found');
+  /**
+   * Selects seat and returns exact seat details object for downstream assertions.
+   */
+  async selectFirstAvailableSeatAndGetDetails(): Promise<{ seatLabel: string; price: string }> {
+    return this.seatLayout.selectAvailableSeatAndGetDetails();
+  }
 
-    const first = seats.first();
-    const label = (await first.getAttribute('id')) || (await first.textContent())?.trim() || 'S1';
-    await first.click({ force: true });
-    return label;
+  async selectFirstAvailableSeat(): Promise<string> {
+    const details = await this.selectFirstAvailableSeatAndGetDetails();
+    return details.seatLabel;
   }
 
   async isSeatSelected(): Promise<boolean> {

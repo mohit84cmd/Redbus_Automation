@@ -8,6 +8,8 @@ import { HomePage }     from '../pages/HomePage';
 import { logger }         from '../utils/helpers';
 
 test.describe('♿ Accessibility & Semantic Markup', () => {
+  // Scoping: Disable auth reuse for anonymous accessibility testing
+  test.use({ storageState: undefined });
 
   test.beforeEach(async ({ page }) => {
     const { MockApiManager } = await import('../utils/MockApiManager');

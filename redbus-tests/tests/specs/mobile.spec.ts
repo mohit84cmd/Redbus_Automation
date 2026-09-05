@@ -8,6 +8,8 @@ import { HomePage }     from '../pages/HomePage';
 import { logger }         from '../utils/helpers';
 
 test.describe('📱 Mobile Viewport & Touch Interaction Tests @mobile @responsive', () => {
+  // Scoping: Disable auth reuse for anonymous mobile viewport testing
+  test.use({ storageState: undefined });
 
   test.beforeEach(async ({ page }) => {
     const { MockApiManager } = await import('../utils/MockApiManager');

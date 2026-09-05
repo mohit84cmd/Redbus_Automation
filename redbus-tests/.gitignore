@@ -20,6 +20,8 @@ screenshots/
 # Playwright Auth & Cache
 playwright/.cache/
 playwright/.auth/
+auth/
+auth/*.json
 
 # Environment & Build Outputs
 dist/

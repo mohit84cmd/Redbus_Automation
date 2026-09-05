@@ -54,6 +54,9 @@ async function applyHomepageMockRoute(context: any) {
 }
 
 test.describe('🖥️  UI Validation – RedBus Homepage @sanity @ui', () => {
+  // Scoping: Disable auth reuse for anonymous homepage UI validation
+  test.use({ storageState: undefined });
+
   test.describe.configure({ mode: 'serial' });
 
   let page: any;
