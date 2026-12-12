@@ -1,0 +1,9 @@
+--- a/tests/specs/self-healing-harness.spec.ts
++++ b/tests/specs/self-healing-harness.spec.ts
+@@ -39,5 +39,5 @@
+     expect(destHeal!.healed).toBe(true);
+ 
+-    const btnHeal = await healingPage.click('.searchButtonWrapper___999old', {
++    const btnHeal = await healingPage.click('role=button[name=/Search Buses/i]', {
+       intent: 'Click Search buses button',
+     });

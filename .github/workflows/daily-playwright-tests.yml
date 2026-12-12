@@ -67,7 +67,7 @@ jobs:
       - name: Setup Node.js Environment
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 22
           cache: 'npm'
           cache-dependency-path: 'redbus-tests/package-lock.json'
 
@@ -114,7 +114,9 @@ jobs:
       - name: Setup Node.js Environment
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: 'redbus-tests/package-lock.json'
 
       - name: Install Project Dependencies
         run: npm ci
@@ -122,7 +124,7 @@ jobs:
       - name: Download Shard Blob Artifacts
         uses: actions/download-artifact@v4
         with:
-          path: all-blob-reports
+          path: redbus-tests/all-blob-reports
           pattern: blob-reports-shard-*
           merge-multiple: true
 
@@ -133,5 +135,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: daily-playwright-html-report
-          path: playwright-report/
+          path: redbus-tests/playwright-report/
           retention-days: 14

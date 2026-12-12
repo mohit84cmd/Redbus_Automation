@@ -3,18 +3,14 @@
 // Responsive Mobile Specs – Verify layout, styling, and navigation on mobile devices
 // =============================================================================
 
-import { test, expect } from '../fixtures/baseTest';
+import { test, expect } from '@playwright/test';
 import { HomePage }     from '../pages/HomePage';
 import { logger }         from '../utils/helpers';
 
 test.describe('📱 Mobile Viewport & Touch Interaction Tests @mobile @responsive', () => {
+  test.skip(process.env.USE_MOCKS === 'true', 'requires live site');
   // Scoping: Disable auth reuse for anonymous mobile viewport testing
   test.use({ storageState: undefined });
-
-  test.beforeEach(async ({ page }) => {
-    const { MockApiManager } = await import('../utils/MockApiManager');
-    await MockApiManager.injectFullMockSuite(page);
-  });
 
   test('TC-MOB-001 | Check search form adaptation on mobile view', async ({ page }) => {
     logger.info('Verifying mobile search form layout...');

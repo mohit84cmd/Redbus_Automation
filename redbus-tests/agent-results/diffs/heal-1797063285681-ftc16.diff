@@ -1,0 +1,9 @@
+--- a/src/agent-harness/eval/BenchmarkSuite.ts
++++ b/src/agent-harness/eval/BenchmarkSuite.ts
+@@ -81,5 +81,5 @@
+ 
+     // Broken locator #2: Renamed legacy ID for Destination input
+-    await healing.fill('input#stale_dest_field', 'Pune', {
++    await healing.fill('role=combobox[name=/Destination City/i]', 'Pune', {
+       intent: 'Enter destination city in To input field',
+     });

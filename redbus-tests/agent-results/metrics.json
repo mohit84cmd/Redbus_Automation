@@ -1,0 +1,60 @@
+{
+  "metrics": {
+    "runId": "run-1797065636972",
+    "timestamp": "2026-12-12T08:53:57.191Z",
+    "provider": "local-heuristic",
+    "model": "heuristic-v1",
+    "healing": {
+      "totalPrimaryChecks": 0,
+      "primarySuccesses": 0,
+      "totalHealingAttempts": 0,
+      "successfulHeals": 0,
+      "verifiedActions": 0,
+      "failedHeals": 0,
+      "accuracyPercent": 100,
+      "avgPrimaryLatencyMs": 0,
+      "avgHealingLatencyMs": 0
+    },
+    "generation": {
+      "storiesExplored": 1,
+      "storiesFrozen": 1,
+      "totalStepsGenerated": 6,
+      "frozenReplayAttempts": 0,
+      "frozenReplayPassed": 0,
+      "avgExploreLatencyMs": 216,
+      "avgFrozenReplayLatencyMs": 0,
+      "speedupFactor": 0
+    },
+    "tokens": {
+      "promptTokens": 3009,
+      "completionTokens": 319,
+      "totalTokens": 3328,
+      "estimatedCostUsd": 0
+    },
+    "totalExecutionLatencyMs": 219,
+    "prDiffsCount": 0,
+    "records": [
+      {
+        "id": "explore-story-e2e-freeze-1797065637188",
+        "timestamp": "2026-12-12T08:53:57.188Z",
+        "kind": "explore_freeze",
+        "label": "story-e2e-freeze: RedBus Search & Freeze",
+        "success": true,
+        "latencyMs": 216,
+        "tokenUsage": {
+          "promptTokens": 3009,
+          "completionTokens": 319,
+          "totalTokens": 3328,
+          "estimatedCostUsd": 0
+        },
+        "provider": "local-heuristic",
+        "model": "heuristic-v1",
+        "details": {
+          "stepsGenerated": 6,
+          "frozenSpecPath": "/var/folders/4_/2t1fb0x14qvgc314xj085nw80000gn/T/frozen-specs-WQ2y4b/story-e2e-freeze.frozen.spec.ts"
+        }
+      }
+    ]
+  },
+  "prDiffs": []
+}

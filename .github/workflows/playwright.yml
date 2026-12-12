@@ -26,7 +26,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: 'redbus-tests/package-lock.json'
 
       - name: Install dependencies
         run: npm ci
@@ -62,7 +64,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: 'redbus-tests/package-lock.json'
 
       - name: Install dependencies
         run: npm ci
@@ -70,7 +74,7 @@ jobs:
       - name: Download all Blob Reports from Sharded Matrix
         uses: actions/download-artifact@v4
         with:
-          path: all-blob-reports
+          path: redbus-tests/all-blob-reports
           pattern: blob-reports-shard-*
           merge-multiple: true
 
@@ -81,5 +85,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: html-report-final
-          path: playwright-report/
+          path: redbus-tests/playwright-report/
           retention-days: 14

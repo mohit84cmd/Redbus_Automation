@@ -3,18 +3,14 @@
 // Accessibility Specs – Validate ARIA roles, alt attributes, and keyboard navigation
 // =============================================================================
 
-import { test, expect } from '../fixtures/baseTest';
+import { test, expect } from '@playwright/test';
 import { HomePage }     from '../pages/HomePage';
 import { logger }         from '../utils/helpers';
 
 test.describe('♿ Accessibility & Semantic Markup', () => {
+  test.skip(process.env.USE_MOCKS === 'true', 'requires live site');
   // Scoping: Disable auth reuse for anonymous accessibility testing
   test.use({ storageState: undefined });
-
-  test.beforeEach(async ({ page }) => {
-    const { MockApiManager } = await import('../utils/MockApiManager');
-    await MockApiManager.injectFullMockSuite(page);
-  });
 
   test('TC-A11Y-001 | Verify structural HTML5 semantic elements', async ({ page }) => {
     logger.info('Verifying HTML5 semantic elements...');

@@ -1,0 +1,9 @@
+--- a/src/agent-harness/cli.ts
++++ b/src/agent-harness/cli.ts
+@@ -167,5 +167,5 @@
+         intent: 'Enter source city in From input field',
+       });
+-      const r2 = await healing.fill('input#stale_dest_field', 'Pune', {
++      const r2 = await healing.fill('role=combobox[name=/Destination City/i]', 'Pune', {
+         intent: 'Enter destination city in To input field',
+       });

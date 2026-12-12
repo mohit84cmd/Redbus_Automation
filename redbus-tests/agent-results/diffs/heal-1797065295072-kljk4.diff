@@ -1,0 +1,9 @@
+--- a/tests/specs/self-healing-harness.spec.ts
++++ b/tests/specs/self-healing-harness.spec.ts
+@@ -25,5 +25,5 @@
+ 
+     // Intentionally broken/drifted selectors simulating production DOM changes
+-    const srcHeal = await healingPage.fill('.drifted-source-box___xyz', 'Mumbai', {
++    const srcHeal = await healingPage.fill('role=combobox[name=/Source City/i]', 'Mumbai', {
+       intent: 'Enter source city into From input',
+     });

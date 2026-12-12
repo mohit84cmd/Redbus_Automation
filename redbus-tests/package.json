@@ -17,21 +17,41 @@
     "test:shard3": "npx playwright test --shard=3/3",
     "report:merge": "npx playwright merge-reports ./all-blob-reports --reporter=html",
     "report:show": "npx playwright show-report",
-    "heal": "npx ts-node heal-tests.ts",
+    "heal": "npx tsx heal-tests.ts",
+    "agent:cli": "npx tsx src/agent-harness/cli.ts",
+    "agent:heal": "npx tsx src/agent-harness/cli.ts heal --demo",
+    "agent:explore": "npx tsx src/agent-harness/cli.ts explore --file stories/redbus-search.story.json --verify",
+    "agent:eval": "npx tsx src/agent-harness/cli.ts eval",
+    "agent:dashboard": "npx tsx src/agent-harness/cli.ts dashboard",
+    "agent:test": "npx playwright test tests/specs/self-healing-harness.spec.ts --project=chromium",
     "docker:build": "docker build -t redbus-playwright-tests .",
     "docker:test": "docker run --rm --ipc=host -v $(pwd)/test-results:/app/test-results -v $(pwd)/playwright-report:/app/playwright-report redbus-playwright-tests",
     "docker:test:smoke": "docker run --rm --ipc=host -v $(pwd)/playwright-report:/app/playwright-report redbus-playwright-tests npm run test:smoke",
     "docker:heal": "docker run --rm --ipc=host -v $(pwd)/test-results:/app/test-results redbus-playwright-tests npm run heal",
     "docker:compose": "docker-compose up --build"
   },
-  "keywords": ["playwright", "testing", "redbus", "sharding", "auto-healing"],
+  "keywords": [
+    "playwright",
+    "testing",
+    "redbus",
+    "sharding",
+    "auto-healing"
+  ],
   "author": "",
   "license": "ISC",
   "devDependencies": {
     "@playwright/test": "^1.61.0",
     "@types/node": "^25.9.2",
     "dotenv": "^16.4.5",
+    "tsx": "^4.23.15",
     "typescript": "^5.5.3"
+  },
+  "dependencies": {
+    "@langchain/anthropic": "^1.6.9",
+    "@langchain/core": "^1.5.4",
+    "@langchain/google-genai": "^2.3.9",
+    "@langchain/langgraph": "^1.8.0",
+    "@langchain/openai": "^1.8.8",
+    "zod": "^4.6.7"
   }
 }
-

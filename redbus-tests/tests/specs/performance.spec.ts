@@ -8,6 +8,7 @@ import { HomePage } from '../pages/HomePage';
 import { logger } from '../utils/helpers';
 
 test.describe('⚡ Page Load Performance & Web Vitals @perf @performance', () => {
+  test.skip(process.env.USE_MOCKS === 'true', 'requires live site');
 
   test('TC-PERF-001 | Collect homepage load times and slow API calls', async ({ page }) => {
     logger.info('Running performance validation...');

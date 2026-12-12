@@ -1,0 +1,9 @@
+--- a/src/agent-harness/eval/BenchmarkSuite.ts
++++ b/src/agent-harness/eval/BenchmarkSuite.ts
+@@ -76,5 +76,5 @@
+ 
+     // Broken locator #1: Drifted CSS class for Source input
+-    await healing.fill('.sc-broken-source-input', 'Mumbai', {
++    await healing.fill('role=combobox[name=/Source City/i]', 'Mumbai', {
+       intent: 'Enter source city in From input field',
+     });

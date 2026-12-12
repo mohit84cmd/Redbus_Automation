@@ -1,0 +1,9 @@
+{
+  "id": "story-redbus-search",
+  "title": "RedBus Bus Search Flow",
+  "startUrl": "https://www.redbus.in",
+  "mockMode": true,
+  "tags": ["@smoke", "@frozen"],
+  "maxSteps": 10,
+  "story": "Enter \"Mumbai\" into Source City.\nEnter \"Pune\" into Destination City.\nClick the Search buses button.\nVerify URL contains \"bus-tickets\".\nVerify \"View Seats\" is visible."
+}

@@ -1,0 +1,9 @@
+--- a/src/agent-harness/eval/BenchmarkSuite.ts
++++ b/src/agent-harness/eval/BenchmarkSuite.ts
+@@ -103,5 +103,5 @@
+ 
+     // Broken locator #5: Drifted hashed button class on View Seats
+-    await healing.click('button.viewSeats___DEAD01', {
++    await healing.click('role=button[name=/View Seats/i]', {
+       intent: 'Click View Seats button',
+     });
