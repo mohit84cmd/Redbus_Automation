@@ -8,7 +8,17 @@ import {
   LLMProviderName,
   MetricEventRecord,
   PullRequestDiff,
+  QualityGateCheck,
+  QualityGateConfig,
+  QualityGateReport,
 } from '../types';
+
+export const DEFAULT_QUALITY_GATES: QualityGateConfig = {
+  minHealingAccuracyPercent: 80,
+  minFrozenReplayPassRatePercent: 100,
+  maxP95HealingLatencyMs: 10_000,
+  maxAvgTokensPerRun: 5_000,
+};
 
 export class MetricsCollector {
   private readonly runId: string;
@@ -135,7 +145,7 @@ export class MetricsCollector {
     return this.explorationResults;
   }
 
-  computeMetrics(): EvaluationMetrics {
+  computeMetrics(gates: Partial<QualityGateConfig> = {}): EvaluationMetrics {
     const totalHealingAttempts = this.healingResults.length;
     const successfulHeals = this.healingResults.filter((r) => r.healed).length;
     const verifiedActions = this.healingResults.filter((r) => r.actionSucceeded).length;
@@ -145,8 +155,11 @@ export class MetricsCollector {
         ? Number(((verifiedActions / totalHealingAttempts) * 100).toFixed(1))
         : 100;
 
+    const healLatencies = this.healingResults.map((r) => r.healingLatencyMs);
     const avgPrimaryLatencyMs = avg(this.primaryLatencies);
-    const avgHealingLatencyMs = avg(this.healingResults.map((r) => r.healingLatencyMs));
+    const avgHealingLatencyMs = avg(healLatencies);
+    const p95HealingLatencyMs = p95(healLatencies);
+    const avgTokensPerHealing = avg(this.healingResults.map((r) => r.tokenUsage.totalTokens));
 
     const storiesExplored = this.explorationResults.length;
     const storiesFrozen = this.explorationResults.filter((r) => Boolean(r.frozenSpecPath)).length;
@@ -156,10 +169,13 @@ export class MetricsCollector {
     );
     const frozenReplayAttempts = replayRuns.length;
     const frozenReplayPassed = replayRuns.filter((r) => r.frozenReplayPassed).length;
-    const avgExploreLatencyMs = avg(this.explorationResults.map((r) => r.exploreLatencyMs));
+    const exploreLatencies = this.explorationResults.map((r) => r.exploreLatencyMs);
+    const avgExploreLatencyMs = avg(exploreLatencies);
+    const p95ExploreLatencyMs = p95(exploreLatencies);
     const avgFrozenReplayLatencyMs = avg(
       replayRuns.map((r) => r.frozenReplayLatencyMs ?? 0),
     );
+    const avgTokensPerExplore = avg(this.explorationResults.map((r) => r.tokenUsage.totalTokens));
     const speedupFactor =
       avgFrozenReplayLatencyMs > 0
         ? Number((avgExploreLatencyMs / avgFrozenReplayLatencyMs).toFixed(2))
@@ -170,7 +186,7 @@ export class MetricsCollector {
       totalTokens = addTokenUsage(totalTokens, rec.tokenUsage);
     }
 
-    return {
+    const baseMetrics: EvaluationMetrics = {
       runId: this.runId,
       timestamp: new Date().toISOString(),
       provider: this.provider,
@@ -185,6 +201,8 @@ export class MetricsCollector {
         accuracyPercent,
         avgPrimaryLatencyMs,
         avgHealingLatencyMs,
+        p95HealingLatencyMs,
+        avgTokensPerHealing,
       },
       generation: {
         storiesExplored,
@@ -193,7 +211,9 @@ export class MetricsCollector {
         frozenReplayAttempts,
         frozenReplayPassed,
         avgExploreLatencyMs,
+        p95ExploreLatencyMs,
         avgFrozenReplayLatencyMs,
+        avgTokensPerExplore,
         speedupFactor,
       },
       tokens: totalTokens,
@@ -201,6 +221,9 @@ export class MetricsCollector {
       prDiffsCount: this.prDiffs.length,
       records: this.records,
     };
+
+    baseMetrics.qualityGates = evaluateQualityGates(baseMetrics, gates);
+    return baseMetrics;
   }
 
   saveArtifacts(): {
@@ -250,7 +273,8 @@ export class MetricsCollector {
       `| Verified Browser Actions | ${m.healing.verifiedActions} |`,
       `| **Locator Healing Accuracy** | **${m.healing.accuracyPercent}%** |`,
       `| Avg Primary Check Latency | ${m.healing.avgPrimaryLatencyMs} ms |`,
-      `| Avg Healing LLM+DOM Latency | ${m.healing.avgHealingLatencyMs} ms |`,
+      `| Avg / P95 Healing Latency | ${m.healing.avgHealingLatencyMs} ms / ${m.healing.p95HealingLatencyMs} ms |`,
+      `| Avg Tokens per Healing | ${m.healing.avgTokensPerHealing} |`,
       `| Pull-Request Diffs Logged | ${m.prDiffsCount} |`,
       ``,
       `## 2. Generate-Then-Freeze Metrics`,
@@ -260,7 +284,8 @@ export class MetricsCollector {
       `| Frozen Specs Generated | ${m.generation.storiesFrozen} |`,
       `| Total Deterministic Steps | ${m.generation.totalStepsGenerated} |`,
       `| Frozen Replay Pass Rate | ${m.generation.frozenReplayPassed}/${m.generation.frozenReplayAttempts} |`,
-      `| Avg Exploration Latency | ${m.generation.avgExploreLatencyMs} ms |`,
+      `| Avg / P95 Exploration Latency | ${m.generation.avgExploreLatencyMs} ms / ${m.generation.p95ExploreLatencyMs} ms |`,
+      `| Avg Tokens per Story Explore | ${m.generation.avgTokensPerExplore} |`,
       `| Avg Frozen Replay Latency | ${m.generation.avgFrozenReplayLatencyMs} ms |`,
       `| CI Speedup Factor | ${m.generation.speedupFactor}x |`,
       ``,
@@ -274,8 +299,18 @@ export class MetricsCollector {
       ``,
     ];
 
+    if (m.qualityGates) {
+      lines.push(`## 4. Quality Gates (${m.qualityGates.passed ? 'PASSED' : 'FAILED'})`);
+      lines.push(`| Gate | Actual | Threshold | Status |`);
+      lines.push(`| --- | --- | --- | --- |`);
+      for (const c of m.qualityGates.checks) {
+        lines.push(`| ${c.name} | ${c.actual} | ${c.threshold} | ${c.passed ? 'PASS' : 'FAIL'} |`);
+      }
+      lines.push('');
+    }
+
     if (this.prDiffs.length > 0) {
-      lines.push(`## 4. Logged Pull-Request Locator Diffs`);
+      lines.push(`## 5. Logged Pull-Request Locator Diffs`);
       for (const diff of this.prDiffs) {
         lines.push(diff.prMarkdown);
       }
@@ -285,7 +320,65 @@ export class MetricsCollector {
   }
 }
 
+export function evaluateQualityGates(
+  m: EvaluationMetrics,
+  overrides: Partial<QualityGateConfig> = {},
+): QualityGateReport {
+  const cfg = { ...DEFAULT_QUALITY_GATES, ...overrides };
+  const checks: QualityGateCheck[] = [];
+
+  if (m.healing.totalHealingAttempts > 0) {
+    checks.push({
+      name: 'Healing Accuracy (%)',
+      actual: m.healing.accuracyPercent,
+      threshold: `>= ${cfg.minHealingAccuracyPercent}%`,
+      passed: m.healing.accuracyPercent >= cfg.minHealingAccuracyPercent,
+    });
+    checks.push({
+      name: 'P95 Healing Latency (ms)',
+      actual: m.healing.p95HealingLatencyMs,
+      threshold: `<= ${cfg.maxP95HealingLatencyMs} ms`,
+      passed: m.healing.p95HealingLatencyMs <= cfg.maxP95HealingLatencyMs,
+    });
+  }
+
+  if (m.generation.frozenReplayAttempts > 0) {
+    const replayRate = Number(
+      ((m.generation.frozenReplayPassed / m.generation.frozenReplayAttempts) * 100).toFixed(1),
+    );
+    checks.push({
+      name: 'Frozen Replay Pass Rate (%)',
+      actual: replayRate,
+      threshold: `>= ${cfg.minFrozenReplayPassRatePercent}%`,
+      passed: replayRate >= cfg.minFrozenReplayPassRatePercent,
+    });
+  }
+
+  const llmOps = m.healing.totalHealingAttempts + m.generation.storiesExplored;
+  if (llmOps > 0) {
+    const avgTokensPerOp = Math.round(m.tokens.totalTokens / llmOps);
+    checks.push({
+      name: 'Avg Tokens per LLM Operation',
+      actual: avgTokensPerOp,
+      threshold: `<= ${cfg.maxAvgTokensPerRun}`,
+      passed: avgTokensPerOp <= cfg.maxAvgTokensPerRun,
+    });
+  }
+
+  return {
+    passed: checks.every((c) => c.passed),
+    checks,
+  };
+}
+
 function avg(nums: number[]): number {
   if (nums.length === 0) return 0;
   return Math.round(nums.reduce((a, b) => a + b, 0) / nums.length);
+}
+
+function p95(nums: number[]): number {
+  if (nums.length === 0) return 0;
+  const sorted = [...nums].sort((a, b) => a - b);
+  const idx = Math.max(0, Math.ceil(0.95 * sorted.length) - 1);
+  return sorted[idx];
 }

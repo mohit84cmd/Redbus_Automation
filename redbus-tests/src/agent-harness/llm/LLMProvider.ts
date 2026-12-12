@@ -173,6 +173,16 @@ export class LocalHeuristicChatModel extends BaseChatModel {
     let jsonPayload: unknown;
     if (fullPrompt.includes('"task":"HEAL_LOCATOR"') || fullPrompt.includes('BROKEN_SELECTOR:')) {
       jsonPayload = this.solveHealingPrompt(fullPrompt);
+    } else if (fullPrompt.includes('"task":"SPEC_TO_PR_SUPERVISOR"')) {
+      jsonPayload = this.solveSpecToPrSupervisor(fullPrompt);
+    } else if (fullPrompt.includes('"task":"SPEC_TO_PR_PLAN"')) {
+      jsonPayload = this.solveSpecToPrPlan(fullPrompt);
+    } else if (fullPrompt.includes('"task":"SPEC_TO_PR_API_TESTS"')) {
+      jsonPayload = this.solveSpecToPrApiTests(fullPrompt);
+    } else if (fullPrompt.includes('"task":"SPEC_TO_PR_UI_TESTS"')) {
+      jsonPayload = this.solveSpecToPrUiTests(fullPrompt);
+    } else if (fullPrompt.includes('"task":"SPEC_TO_PR_FIX"')) {
+      jsonPayload = this.solveSpecToPrFix(fullPrompt);
     } else {
       jsonPayload = this.solvePlanningPrompt(fullPrompt);
     }
@@ -445,6 +455,261 @@ export class LocalHeuristicChatModel extends BaseChatModel {
       targetDescription: 'User story flow completed',
     };
   }
+
+  private solveSpecToPrPlan(prompt: string) {
+    const ticket = extractBlock(prompt, 'TICKET_START', 'TICKET_END');
+    const spec = extractBlock(prompt, 'SPEC_START', 'SPEC_END');
+    const pathMatch = spec.match(/^\s{2}(\/[a-zA-Z0-9_\/-]+):/m);
+    const endpoint = pathMatch ? pathMatch[1] : '/search';
+
+    return {
+      scenarios: [
+        {
+          title: `API Positive: GET ${endpoint} returns matching results`,
+          type: 'positive',
+          layer: 'api',
+          steps: [`Send valid GET request to ${endpoint} with valid query params`],
+          expected: 'HTTP 200 with valid JSON response body',
+        },
+        {
+          title: `API Negative: GET ${endpoint} rejects missing required parameters`,
+          type: 'negative',
+          layer: 'api',
+          steps: [`Send GET request to ${endpoint} without required parameters`],
+          expected: 'HTTP 400 error payload',
+        },
+        {
+          title: `API Security: GET ${endpoint} safely handles XSS/SQLi payload without 500`,
+          type: 'security',
+          layer: 'api',
+          steps: [`Send GET request to ${endpoint} with script-tag query input`],
+          expected: 'Non-500 response and unreflected HTML script tag',
+        },
+        {
+          title: `UI Positive: ${ticket.split('\n')[0]?.slice(0, 60) || 'Submit primary form flow'}`,
+          type: 'positive',
+          layer: 'ui',
+          steps: ['Open target page', 'Fill inputs observed in snapshot', 'Click primary submit button'],
+          expected: 'Result content is rendered and visible',
+        },
+        {
+          title: 'UI Boundary: Page renders semantic interactive controls cleanly',
+          type: 'boundary',
+          layer: 'ui',
+          steps: ['Inspect page interactive roles and labels'],
+          expected: 'Key interactive controls remain visible and enabled',
+        },
+      ],
+    };
+  }
+
+  private solveSpecToPrApiTests(prompt: string) {
+    const spec = extractBlock(prompt, 'SPEC_START', 'SPEC_END');
+    const pathMatch = spec.match(/^\s{2}(\/[a-zA-Z0-9_\/-]+):/m);
+    const endpoint = pathMatch ? pathMatch[1] : '/search';
+
+    const content = `import { test, expect } from '@playwright/test';
+
+const API_URL = (process.env.API_URL || '').replace(/\\/$/, '');
+
+test.describe('Generated API Tests for ${endpoint}', () => {
+  test('positive: valid request returns 200 JSON', async ({ request }) => {
+    const res = await request.get(\`\${API_URL}${endpoint}?from=Mumbai&to=Pune\`);
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    expect(body).toBeTruthy();
+  });
+
+  test('negative: missing parameters returns 400', async ({ request }) => {
+    const res = await request.get(\`\${API_URL}${endpoint}\`);
+    expect(res.status()).toBeGreaterThanOrEqual(400);
+    expect(res.status()).toBeLessThan(500);
+  });
+
+  test('security: injection payload does not cause 500 or raw reflection', async ({ request }) => {
+    const payload = '<script>alert(1)</script>';
+    const res = await request.get(\`\${API_URL}${endpoint}?from=\${encodeURIComponent(payload)}&to=Pune\`);
+    expect(res.status()).toBeLessThan(500);
+    const text = await res.text();
+    expect(text).not.toContain('<script>alert(1)</script>');
+  });
+});
+`;
+    return {
+      files: [{ path: 'tests/api/generated.api.spec.ts', content }],
+    };
+  }
+
+  private solveSpecToPrUiTests(prompt: string) {
+    const snapshot = extractBlock(prompt, 'SNAPSHOTS_START', 'SNAPSHOTS_END');
+    const pageMatches = [...snapshot.matchAll(/^PAGE\s+(\S+)/gm)].map((m) => m[1]);
+    const targetPath = pageMatches[0] || '/';
+    const elements = SnapshotAnalyzer.parseAriaSnapshot(snapshot);
+
+    const inputs = elements.filter((e) => ['textbox', 'combobox', 'searchbox'].includes(e.role) && e.name);
+    const buttons = elements.filter((e) => e.role === 'button' && e.name);
+
+    const fillLines = inputs.slice(0, 2).map((inp, idx) => {
+      const val = idx === 0 ? 'Mumbai' : 'Pune';
+      const safeName = (inp.name || '').replace(/'/g, "\\'");
+      return `    await this.page.getByRole('${inp.role}', { name: '${safeName}' }).fill('${val}');`;
+    });
+
+    const btn = buttons[0];
+    const clickLine = btn?.name
+      ? `    await this.page.getByRole('button', { name: '${btn.name.replace(/'/g, "\\'")}' }).click();`
+      : '';
+
+    const pageObjCode = `import { Page, expect } from '@playwright/test';
+
+export class GeneratedPage {
+  constructor(private readonly page: Page) {}
+
+  async open(): Promise<void> {
+    await this.page.goto('${targetPath}', { waitUntil: 'domcontentloaded' });
+  }
+
+  async performPrimaryFlow(): Promise<void> {
+${fillLines.join('\n') || '    // No text inputs detected'}
+${clickLine || '    // No primary button detected'}
+  }
+
+  async verifyLoaded(): Promise<void> {
+    await expect(this.page.locator('body')).toBeVisible();
+  }
+}
+`;
+
+    const uiSpecCode = `import { test, expect } from '@playwright/test';
+import { GeneratedPage } from '../../pages/GeneratedPage';
+
+test.describe('Generated UI Tests for ${targetPath}', () => {
+  test('positive: user can complete primary flow', async ({ page }) => {
+    const pom = new GeneratedPage(page);
+    await pom.open();
+    await pom.verifyLoaded();
+    await pom.performPrimaryFlow();
+    await expect(page.locator('body')).toBeVisible();
+  });
+
+  test('boundary: page renders main region', async ({ page }) => {
+    const pom = new GeneratedPage(page);
+    await pom.open();
+    await expect(page.locator('body')).not.toBeEmpty();
+  });
+});
+`;
+
+    return {
+      files: [
+        { path: 'pages/GeneratedPage.ts', content: pageObjCode },
+        { path: 'tests/ui/generated.ui.spec.ts', content: uiSpecCode },
+      ],
+    };
+  }
+
+  private solveSpecToPrSupervisor(prompt: string) {
+    const rawState = extractField(prompt, 'SUPERVISOR_STATE:') || '{}';
+    const st = JSON.parse(rawState) as {
+      hasPlan?: boolean;
+      needsApi?: boolean;
+      hasApiFiles?: boolean;
+      needsUi?: boolean;
+      hasUiFiles?: boolean;
+      hasExecuted?: boolean;
+      passed?: boolean;
+      attempts?: number;
+      maxFixes?: number;
+      retry?: boolean;
+      reviewed?: boolean;
+    };
+
+    if (!st.hasPlan) {
+      return { nextWorker: 'planner', reason: 'No test scenarios planned yet.' };
+    }
+    if (st.needsApi && !st.hasApiFiles) {
+      return { nextWorker: 'apiGenerator', reason: 'API scenarios planned; generating API tests.' };
+    }
+    if (st.needsUi && !st.hasUiFiles) {
+      return { nextWorker: 'uiGenerator', reason: 'UI scenarios planned; generating POM & UI tests.' };
+    }
+    if (!st.hasExecuted) {
+      return { nextWorker: 'executor', reason: 'Tests ready; executing Playwright suite.' };
+    }
+    if (!st.passed && (st.attempts ?? 0) < (st.maxFixes ?? 3) && st.retry !== false) {
+      return {
+        nextWorker: 'fixer',
+        reason: `Tests failed (attempt ${st.attempts ?? 0}/${st.maxFixes ?? 3}); routing to Fixer Agent.`,
+      };
+    }
+    if (!st.reviewed) {
+      return { nextWorker: 'review', reason: 'Execution finished; routing to HITL review gate.' };
+    }
+    return { nextWorker: 'end', reason: 'Workflow complete.' };
+  }
+
+  private solveSpecToPrFix(prompt: string) {
+    const log = extractBlock(prompt, 'LOG_START', 'LOG_END');
+    const filesRaw = extractField(prompt, 'FILES:') || '{}';
+    const filesMap = JSON.parse(filesRaw) as Record<string, string>;
+    const bugs: string[] = [];
+
+    if (/Received:\s*5\d\d|status.*500/i.test(log)) {
+      bugs.push('API returned HTTP 5xx server error during test execution.');
+      return { productBugs: bugs, files: [] };
+    }
+
+    // Attempt deterministic repair of a broken Playwright locator from error-context snapshot
+    const waitMatch = log.match(/waiting for locator\(['"`]([^'"`]+)['"`]\)/);
+    if (waitMatch) {
+      const brokenSel = waitMatch[1];
+      const repairedFiles: Array<{ path: string; content: string }> = [];
+
+      // Look for semantic elements in Playwright error-context Page snapshot YAML
+      const snapMatches = [...log.matchAll(/-\s+(button|textbox|combobox|link|checkbox)\s+"([^"]+)"/g)];
+      const queryTokens = tokenizeRaw(brokenSel).filter((t) => !GENERIC_FILLER_TOKENS.has(t));
+      let bestMatch: { role: string; name: string; score: number } | null = null;
+
+      for (const m of snapMatches) {
+        const role = m[1];
+        const name = m[2];
+        const nameTokens = tokenizeRaw(name);
+        let score = 0;
+        for (const qt of queryTokens) {
+          if (nameTokens.includes(qt)) score += 4;
+          else if (nameTokens.some((nt) => nt.includes(qt) || qt.includes(nt))) score += 2;
+        }
+        if (score > 0 && (!bestMatch || score > bestMatch.score)) {
+          bestMatch = { role, name, score };
+        }
+      }
+
+      if (bestMatch) {
+        const replacement = `getByRole('${bestMatch.role}', { name: '${bestMatch.name.replace(/'/g, "\\'")}' })`;
+        for (const [filePath, content] of Object.entries(filesMap)) {
+          if (content.includes(brokenSel)) {
+            const escaped = brokenSel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const updated = content.replace(
+              new RegExp(`locator\\(['"\`]${escaped}['"\`]\\)`, 'g'),
+              replacement,
+            );
+            if (updated !== content) {
+              repairedFiles.push({ path: filePath, content: updated });
+            }
+          }
+        }
+      }
+
+      if (repairedFiles.length > 0) {
+        return { productBugs: [], files: repairedFiles };
+      }
+    }
+
+    return {
+      productBugs: bugs,
+      files: [],
+    };
+  }
 }
 
 interface StoryClause {
@@ -501,10 +766,11 @@ function parseStoryClauses(story: string): StoryClause[] {
     const assertMatch = raw.match(/(?:verify|assert|confirm|check|see|expect)\s+(?:that\s+)?(?:the\s+)?(.+)/i);
     if (assertMatch) {
       const quoted = assertMatch[1].match(/["']([^"']+)["']/);
+      const isVisibilityAssert = /\b(is\s+visible|is\s+displayed|appears)\b/i.test(assertMatch[1]);
       const val = quoted ? quoted[1] : assertMatch[1].replace(/is visible|appears|is displayed|on the page/gi, '').trim();
       clauses.push({
         key,
-        type: quoted ? 'assertText' : 'assertVisible',
+        type: isVisibilityAssert || !quoted ? 'assertVisible' : 'assertText',
         targetHint: val,
         value: val,
       });

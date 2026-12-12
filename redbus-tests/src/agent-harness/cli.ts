@@ -1,12 +1,16 @@
 import * as fs from 'fs';
 import * as http from 'http';
 import * as path from 'path';
+import * as readline from 'node:readline/promises';
+import { stdin as inputStream, stdout as outputStream } from 'node:process';
 import { parseArgs } from 'node:util';
 import dotenv from 'dotenv';
 import { chromium } from '@playwright/test';
 import { MockApiManager } from '../../tests/utils/MockApiManager';
 import { runEvaluationBenchmark } from './eval/BenchmarkSuite';
+import { runCalibration } from './eval/CalibrationRunner';
 import { GenerateAndFreezeGraph } from './graphs/GenerateAndFreezeGraph';
+import { SpecToPrGraph } from './graphs/SpecToPrGraph';
 import { resolveLLM } from './llm/LLMProvider';
 import { DashboardRenderer } from './metrics/DashboardRenderer';
 import { MetricsCollector } from './metrics/MetricsCollector';
@@ -25,8 +29,10 @@ Usage:
 Commands:
   explore     Explore a plain-English user story in Playwright via LangGraph and freeze it into deterministic TypeScript.
   heal        Run Accessibility-Tree Fallback self-healing on a broken selector (or --demo for multi-scenario RedBus drift).
-  eval        Run full evaluation benchmark (healing accuracy, token usage, execution latency, Generate-Then-Freeze speedup).
-  dashboard   Launch the web-wrapped harness & evaluation dashboard (default: http://localhost:4173).
+  spec-to-pr  Run Spec-to-PR QA pipeline (plan -> generate -> execute <-> fix -> human approval -> PR).
+  calibrate   Validate healer/judge agreement against labeled ground-truth cases (stories/healing_calibration.jsonl).
+  eval        Run full evaluation benchmark (healing accuracy, P95 latency, token budget, quality gates, Generate-Then-Freeze).
+  dashboard   Launch the web-wrapped harness & evaluation dashboard (default: http://127.0.0.1:4173).
 
 Common Options:
   --provider <openai|anthropic|google|local-heuristic>   LLM provider (auto-detected from env if omitted)
@@ -224,6 +230,144 @@ async function cmdHeal(args: string[]): Promise<void> {
   }
 }
 
+async function cmdSpecToPr(args: string[]): Promise<void> {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      ticket: { type: 'string' },
+      jira: { type: 'string' },
+      spec: { type: 'string' },
+      'api-url': { type: 'string' },
+      'ui-url': { type: 'string' },
+      pages: { type: 'string', multiple: true },
+      repo: { type: 'string', default: '..' },
+      docker: { type: 'boolean', default: false },
+      mock: { type: 'boolean', default: false },
+      'dry-run': { type: 'boolean', default: false },
+      resume: { type: 'string' },
+      'no-prompt': { type: 'boolean', default: false },
+      yes: { type: 'boolean', default: false },
+      no: { type: 'boolean', default: false },
+      provider: { type: 'string' },
+      model: { type: 'string' },
+    },
+  });
+
+  const llm = resolveLLM(values.provider as LLMProviderName | undefined, values.model);
+  const graph = new SpecToPrGraph(llm);
+
+  if (values.resume) {
+    const answer: 'yes' | 'no' = values.yes ? 'yes' : 'no';
+    const resumed = await graph.resume(values.resume, answer);
+    if (resumed.prUrl) {
+      console.log(`✅ Resumed thread ${values.resume} -> PR: ${resumed.prUrl}`);
+    } else {
+      console.log(`ℹ️  Resumed thread ${values.resume} (approved=${resumed.approved}).`);
+    }
+    return;
+  }
+
+  if ((!values.ticket && !values.jira) || !values.spec || !values['api-url'] || !values['ui-url']) {
+    throw new Error(
+      'Required flags: (--ticket <path> | --jira <KEY>) --spec <path> --api-url <url> --ui-url <url> [--pages /] [--repo ..]',
+    );
+  }
+
+  const pages = [...(values.pages ?? []), ...positionals].filter(Boolean);
+
+  console.log(
+    `\n🚀 [Spec-to-PR] Starting cyclic Supervisor-Worker pipeline via ${llm.provider}/${llm.modelName}...`,
+  );
+
+  const initial = await graph.start({
+    ticket: values.ticket ? fs.readFileSync(path.resolve(process.cwd(), values.ticket), 'utf-8') : '',
+    jiraIssueKey: values.jira,
+    spec: fs.readFileSync(path.resolve(process.cwd(), values.spec), 'utf-8'),
+    apiUrl: values['api-url'],
+    uiUrl: values['ui-url'],
+    pages: pages.length > 0 ? pages : ['/'],
+    repo: values.repo!,
+    useDocker: values.docker,
+    mockMode: values.mock,
+    dryRun: values['dry-run'],
+  });
+
+  if (initial.paused && initial.reviewPayload) {
+    console.log(JSON.stringify(initial.reviewPayload, null, 2));
+    console.log(`\nReview the generated files in: ${initial.workdir}`);
+    console.log(`Checkpoint thread ID: ${initial.threadId}`);
+
+    if (values['no-prompt']) {
+      console.log(
+        `⏸️  Paused at HITL gate (interruptBefore: openPr). Resume later with:\n   npx tsx src/agent-harness/cli.ts spec-to-pr --resume ${initial.threadId} --yes`,
+      );
+      return;
+    }
+
+    let answer: 'yes' | 'no' = 'no';
+    if (values.yes) {
+      answer = 'yes';
+    } else if (values.no) {
+      answer = 'no';
+    } else {
+      const rl = readline.createInterface({ input: inputStream, output: outputStream });
+      try {
+        const raw = (await rl.question('Open the PR? (yes/no): ')).trim().toLowerCase();
+        answer = raw === 'yes' ? 'yes' : 'no';
+      } finally {
+        rl.close();
+      }
+    }
+
+    const final = await graph.resume(initial.threadId, answer);
+    if (final.prUrl) {
+      console.log(`✅ PR step completed: ${final.prUrl}`);
+    } else {
+      console.log(`ℹ️  Skipped PR creation (approved=${final.approved}).`);
+    }
+  }
+}
+
+async function cmdCalibrate(args: string[]): Promise<void> {
+  const { values } = parseArgs({
+    args,
+    options: {
+      file: { type: 'string', default: 'stories/healing_calibration.jsonl' },
+      threshold: { type: 'string', default: '80' },
+      provider: { type: 'string' },
+      model: { type: 'string' },
+    },
+  });
+
+  const thresholdPercent = Number(values.threshold) || 80;
+  console.log(`\n🧪 Calibrating healer against ${values.file} (threshold >= ${thresholdPercent}%)...`);
+  const result = await runCalibration({
+    labelsPath: values.file,
+    thresholdPercent,
+    provider: values.provider as LLMProviderName | undefined,
+    model: values.model,
+  });
+
+  console.log(`\n══════════════════════════════════════════════════════════════════════`);
+  console.log(`  Provider / Model   : ${result.provider} / ${result.model}`);
+  console.log(`  Agreement          : ${result.agreementPercent}% (${result.agreedCases}/${result.totalCases})`);
+  console.log(`  Threshold          : >= ${result.thresholdPercent}% (${result.passed ? 'PASS' : 'FAIL'})`);
+  console.log(`  Tokens / Duration  : ${result.tokenUsage.totalTokens} tokens / ${result.durationMs} ms`);
+  console.log(`══════════════════════════════════════════════════════════════════════`);
+
+  if (result.disagreements.length > 0) {
+    console.log(`\nDisagreements:`);
+    for (const d of result.disagreements) {
+      console.log(`  • [${d.id}] ${d.description}: expected=${d.expectedOutcome}, actual=${d.actualOutcome} (${d.details})`);
+    }
+  }
+
+  if (!result.passed) {
+    process.exitCode = 1;
+  }
+}
+
 async function cmdEval(args: string[]): Promise<void> {
   const { values } = parseArgs({
     args,
@@ -231,6 +375,7 @@ async function cmdEval(args: string[]): Promise<void> {
       provider: { type: 'string' },
       model: { type: 'string' },
       'no-verify': { type: 'boolean', default: false },
+      strict: { type: 'boolean', default: false },
     },
   });
 
@@ -245,16 +390,26 @@ async function cmdEval(args: string[]): Promise<void> {
   console.log(`\n══════════════════════════════════════════════════════════════════════`);
   console.log(`  Provider / Model         : ${metrics.provider} / ${metrics.model}`);
   console.log(`  Locator Healing Accuracy : ${metrics.healing.accuracyPercent}% (${metrics.healing.verifiedActions}/${metrics.healing.totalHealingAttempts} verified)`);
-  console.log(`  Avg Primary vs Healing   : ${metrics.healing.avgPrimaryLatencyMs} ms vs ${metrics.healing.avgHealingLatencyMs} ms`);
+  console.log(`  Healing Avg / P95        : ${metrics.healing.avgHealingLatencyMs} ms / ${metrics.healing.p95HealingLatencyMs} ms (Primary avg: ${metrics.healing.avgPrimaryLatencyMs} ms)`);
   console.log(`  Stories Explored/Frozen  : ${metrics.generation.storiesFrozen}/${metrics.generation.storiesExplored} (${metrics.generation.totalStepsGenerated} steps)`);
   console.log(`  Frozen Replay Pass Rate  : ${metrics.generation.frozenReplayPassed}/${metrics.generation.frozenReplayAttempts} (${metrics.generation.speedupFactor}x vs explore)`);
   console.log(`  Token Usage / Est. Cost  : ${metrics.tokens.totalTokens} tokens ($${metrics.tokens.estimatedCostUsd.toFixed(6)})`);
   console.log(`  Total Benchmark Latency  : ${metrics.totalExecutionLatencyMs} ms`);
   console.log(`  PR Diffs Logged          : ${metrics.prDiffsCount} (agent-results/pr-diffs.md)`);
+  if (metrics.qualityGates) {
+    console.log(`  Quality Gates            : ${metrics.qualityGates.passed ? 'PASS' : 'FAIL'}`);
+    for (const c of metrics.qualityGates.checks) {
+      console.log(`    - ${c.name}: ${c.actual} (${c.threshold}) -> ${c.passed ? 'PASS' : 'FAIL'}`);
+    }
+  }
   console.log(`══════════════════════════════════════════════════════════════════════`);
   console.log(`  JSON Report    : ${metricsJsonPath}`);
   console.log(`  Markdown Report: ${reportMdPath}`);
   console.log(`  HTML Dashboard : ${dashboardHtmlPath}\n`);
+
+  if (values.strict && metrics.qualityGates && !metrics.qualityGates.passed) {
+    process.exitCode = 1;
+  }
 }
 
 function readBody(req: http.IncomingMessage): Promise<string> {
@@ -307,11 +462,30 @@ async function cmdDashboard(args: string[]): Promise<void> {
       try {
         const raw = await readBody(req);
         const body = JSON.parse(raw) as Partial<UserStoryInput> & { verifyFrozen?: boolean };
+        const startUrl = body.startUrl || 'https://www.redbus.in';
+        let parsedUrl: URL;
+        try {
+          parsedUrl = new URL(startUrl);
+        } catch {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Invalid startUrl.' }));
+          return;
+        }
+        if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'startUrl must use http:// or https://.' }));
+          return;
+        }
+        if (!body.story || !body.story.trim()) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'story must be non-empty.' }));
+          return;
+        }
         const story: UserStoryInput = {
           id: body.id || `web-story-${Date.now()}`,
           title: body.title || 'Web Wrapper Story',
-          startUrl: body.startUrl || 'https://www.redbus.in',
-          story: body.story || '',
+          startUrl: parsedUrl.toString(),
+          story: body.story,
           mockMode: body.mockMode ?? true,
         };
         const llm = resolveLLM();
@@ -395,8 +569,8 @@ document.getElementById('storyForm').addEventListener('submit', async (e) => {
     res.end(html.replace('</body>', `${webControls}\n</body>`));
   });
 
-  server.listen(port, () => {
-    console.log(`\n🌐 Web-Wrapped Self-Healing Harness Dashboard running at: http://localhost:${port}\n`);
+  server.listen(port, '127.0.0.1', () => {
+    console.log(`\n🌐 Web-Wrapped Self-Healing Harness Dashboard running at: http://127.0.0.1:${port}\n`);
   });
 }
 
@@ -413,6 +587,12 @@ async function main(): Promise<void> {
       break;
     case 'heal':
       await cmdHeal(rest);
+      break;
+    case 'spec-to-pr':
+      await cmdSpecToPr(rest);
+      break;
+    case 'calibrate':
+      await cmdCalibrate(rest);
       break;
     case 'eval':
       await cmdEval(rest);

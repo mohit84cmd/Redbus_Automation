@@ -77,6 +77,14 @@ function escapeRegex(val: string): string {
   return val.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+function formatStepLocator(step: RecordedStep): string {
+  const code = step.locatorCode || "page.locator('body')";
+  if (step.isUnique || code.endsWith('.first()')) {
+    return code;
+  }
+  return `${code}.first()`;
+}
+
 export function compileFrozenPlaywrightSpec(
   story: UserStoryInput,
   steps: RecordedStep[],
@@ -97,31 +105,32 @@ export function compileFrozenPlaywrightSpec(
 
   for (const step of steps) {
     bodyLines.push(`  // Step ${step.stepIndex}: ${step.description}`);
+    const locExpr = formatStepLocator(step);
     switch (step.action) {
       case 'goto':
         bodyLines.push(`  await page.goto('${escapeSingle(step.value || story.startUrl)}', { waitUntil: 'domcontentloaded' });`);
         break;
       case 'fill':
-        bodyLines.push(`  await ${step.locatorCode}.first().fill('${escapeSingle(step.value ?? '')}');`);
+        bodyLines.push(`  await ${locExpr}.fill('${escapeSingle(step.value ?? '')}');`);
         break;
       case 'click':
-        bodyLines.push(`  await ${step.locatorCode}.first().click();`);
+        bodyLines.push(`  await ${locExpr}.click();`);
         break;
       case 'check':
-        bodyLines.push(`  await ${step.locatorCode}.first().check();`);
+        bodyLines.push(`  await ${locExpr}.check();`);
         break;
       case 'press':
-        bodyLines.push(`  await ${step.locatorCode}.first().press('${escapeSingle(step.value ?? 'Enter')}');`);
+        bodyLines.push(`  await ${locExpr}.press('${escapeSingle(step.value ?? 'Enter')}');`);
         break;
       case 'selectOption':
-        bodyLines.push(`  await ${step.locatorCode}.first().selectOption('${escapeSingle(step.value ?? '')}');`);
+        bodyLines.push(`  await ${locExpr}.selectOption('${escapeSingle(step.value ?? '')}');`);
         break;
       case 'assertVisible':
-        bodyLines.push(`  await expect(${step.locatorCode}.first()).toBeVisible();`);
+        bodyLines.push(`  await expect(${locExpr}).toBeVisible();`);
         break;
       case 'assertText':
         bodyLines.push(
-          `  await expect(${step.locatorCode}.first()).toContainText('${escapeSingle(step.value ?? '')}');`,
+          `  await expect(${locExpr}).toContainText('${escapeSingle(step.value ?? '')}');`,
         );
         break;
       case 'assertUrl':
@@ -312,6 +321,7 @@ export class GenerateAndFreezeGraph {
             action: plan.action,
             locatorCode: synth.locatorCode,
             selectorString: synth.selectorString,
+            isUnique: synth.isUnique,
             value: plan.value,
             targetRef: plan.targetRef,
             verified: true,
@@ -396,7 +406,8 @@ export class GenerateAndFreezeGraph {
     }
 
     const verifiedCount = finalState.steps.filter((s) => s.verified).length;
-    const success = verifiedCount > 1 && finalState.errors.length === 0;
+    const replayOk = !this.verifyFrozen || frozenReplayPassed === true;
+    const success = verifiedCount > 1 && finalState.done && replayOk;
 
     return {
       storyId: story.id,

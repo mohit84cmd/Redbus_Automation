@@ -1,5 +1,5 @@
 # Use the official Microsoft Playwright image with Node.js and pre-installed browser binaries
-FROM mcr.microsoft.com/playwright:v1.50.0-noble
+FROM mcr.microsoft.com/playwright:v1.61.0-noble
 
 # Set working directory inside container
 WORKDIR /app

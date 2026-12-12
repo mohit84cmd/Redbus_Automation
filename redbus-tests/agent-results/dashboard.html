@@ -112,9 +112,9 @@
     <header>
       <div>
         <h1>Self-Healing AI Test Harness — Evaluation Dashboard</h1>
-        <div class="meta">Run ID: <code>run-1797065920423</code> • Provider: <code>local-heuristic/heuristic-v1</code></div>
+        <div class="meta">Run ID: <code>run-1797067971691</code> • Provider: <code>local-heuristic/heuristic-v1</code></div>
       </div>
-      <div class="meta">Generated: 2026-12-12T08:58:48.805Z</div>
+      <div class="meta">Generated: 2026-12-12T09:32:59.943Z</div>
     </header>
 
     <div class="grid">
@@ -125,13 +125,13 @@
       </div>
       <div class="card">
         <div class="label">Token Usage (Run Total)</div>
-        <div class="value">9,119</div>
-        <div class="sub">8180 in / 939 out ($0.00000)</div>
+        <div class="value">9,123</div>
+        <div class="sub">8182 in / 941 out ($0.00000)</div>
       </div>
       <div class="card">
-        <div class="label">Avg Healing Latency</div>
-        <div class="value">57 ms</div>
-        <div class="sub">Primary check avg: 673 ms</div>
+        <div class="label">Avg / P95 Healing Latency</div>
+        <div class="value">58 ms</div>
+        <div class="sub">P95: 78 ms • Primary avg: 673 ms</div>
       </div>
       <div class="card">
         <div class="label">Generate-Then-Freeze</div>
@@ -139,6 +139,21 @@
         <div class="sub">11 steps • Replay: 2/2 (0.09x)</div>
       </div>
     </div>
+
+    <section>
+      <h2>CI Quality Gates <span class="badge badge-pass">PASS</span></h2>
+      <table>
+        <thead>
+          <tr><th>Gate</th><th>Actual</th><th>Threshold</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Healing Accuracy (%)</td><td>100</td><td>&gt;= 80%</td><td><span class="badge badge-pass">PASS</span></td></tr>
+<tr><td>P95 Healing Latency (ms)</td><td>78</td><td>&lt;= 10000 ms</td><td><span class="badge badge-pass">PASS</span></td></tr>
+<tr><td>Frozen Replay Pass Rate (%)</td><td>100</td><td>&gt;= 100%</td><td><span class="badge badge-pass">PASS</span></td></tr>
+<tr><td>Avg Tokens per LLM Operation</td><td>1303</td><td>&lt;= 5000</td><td><span class="badge badge-pass">PASS</span></td></tr>
+        </tbody>
+      </table>
+    </section>
 
     <section>
       <h2>Execution &amp; Telemetry Log</h2>
@@ -158,7 +173,7 @@
           <td><code>healing</code></td>
           <td>.sc-broken-source-input -&gt; page.getByRole(&#39;combobox&#39;, { name: &#39;Source City&#39; })</td>
           <td><span class="badge badge-pass">PASS</span></td>
-          <td>76 ms</td>
+          <td>77 ms</td>
           <td>619</td>
           <td>$0.000000</td>
         </tr>
@@ -166,7 +181,7 @@
           <td><code>healing</code></td>
           <td>input#stale_dest_field -&gt; page.getByRole(&#39;combobox&#39;, { name: &#39;Destination City&#39; })</td>
           <td><span class="badge badge-pass">PASS</span></td>
-          <td>39 ms</td>
+          <td>21 ms</td>
           <td>625</td>
           <td>$0.000000</td>
         </tr>
@@ -174,7 +189,7 @@
           <td><code>healing</code></td>
           <td>.searchButtonWrapper___OLD999 -&gt; page.getByRole(&#39;button&#39;, { name: &#39;Search Buses&#39; })</td>
           <td><span class="badge badge-pass">PASS</span></td>
-          <td>73 ms</td>
+          <td>78 ms</td>
           <td>621</td>
           <td>$0.000000</td>
         </tr>
@@ -190,7 +205,7 @@
           <td><code>primary_ok</code></td>
           <td>input[aria-label=&quot;Sleeper&quot;]</td>
           <td><span class="badge badge-pass">PASS</span></td>
-          <td>30 ms</td>
+          <td>31 ms</td>
           <td>0</td>
           <td>$0.000000</td>
         </tr>
@@ -198,7 +213,7 @@
           <td><code>healing</code></td>
           <td>button.viewSeats___DEAD01 -&gt; page.getByRole(&#39;button&#39;, { name: &#39;View Seats&#39; })</td>
           <td><span class="badge badge-pass">PASS</span></td>
-          <td>36 ms</td>
+          <td>51 ms</td>
           <td>627</td>
           <td>$0.000000</td>
         </tr>
@@ -206,15 +221,15 @@
           <td><code>explore_freeze</code></td>
           <td>story-redbus-search: RedBus Bus Search Flow</td>
           <td><span class="badge badge-pass">PASS</span></td>
-          <td>158 ms</td>
-          <td>3,367</td>
+          <td>154 ms</td>
+          <td>3,369</td>
           <td>$0.000000</td>
         </tr>
 <tr>
           <td><code>frozen_replay</code></td>
           <td>story-redbus-search (frozen deterministic replay)</td>
           <td><span class="badge badge-pass">PASS</span></td>
-          <td>1818 ms</td>
+          <td>1705 ms</td>
           <td>0</td>
           <td>$0.000000</td>
         </tr>
@@ -222,15 +237,15 @@
           <td><code>explore_freeze</code></td>
           <td>story-redbus-filter: RedBus Results Filter and Sort Flow</td>
           <td><span class="badge badge-pass">PASS</span></td>
-          <td>142 ms</td>
-          <td>2,643</td>
+          <td>137 ms</td>
+          <td>2,645</td>
           <td>$0.000000</td>
         </tr>
 <tr>
           <td><code>frozen_replay</code></td>
           <td>story-redbus-filter (frozen deterministic replay)</td>
           <td><span class="badge badge-pass">PASS</span></td>
-          <td>1693 ms</td>
+          <td>1679 ms</td>
           <td>0</td>
           <td>$0.000000</td>
         </tr>

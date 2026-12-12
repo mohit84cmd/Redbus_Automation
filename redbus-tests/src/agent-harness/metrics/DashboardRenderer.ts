@@ -175,9 +175,9 @@ export class DashboardRenderer {
         <div class="sub">${metrics.tokens.promptTokens} in / ${metrics.tokens.completionTokens} out ($${metrics.tokens.estimatedCostUsd.toFixed(5)})</div>
       </div>
       <div class="card">
-        <div class="label">Avg Healing Latency</div>
+        <div class="label">Avg / P95 Healing Latency</div>
         <div class="value">${metrics.healing.avgHealingLatencyMs} ms</div>
-        <div class="sub">Primary check avg: ${metrics.healing.avgPrimaryLatencyMs} ms</div>
+        <div class="sub">P95: ${metrics.healing.p95HealingLatencyMs} ms • Primary avg: ${metrics.healing.avgPrimaryLatencyMs} ms</div>
       </div>
       <div class="card">
         <div class="label">Generate-Then-Freeze</div>
@@ -185,6 +185,27 @@ export class DashboardRenderer {
         <div class="sub">${metrics.generation.totalStepsGenerated} steps • Replay: ${metrics.generation.frozenReplayPassed}/${metrics.generation.frozenReplayAttempts} (${metrics.generation.speedupFactor}x)</div>
       </div>
     </div>
+
+    ${
+      metrics.qualityGates
+        ? `<section>
+      <h2>CI Quality Gates <span class="badge ${metrics.qualityGates.passed ? 'badge-pass' : 'badge-fail'}">${metrics.qualityGates.passed ? 'PASS' : 'FAIL'}</span></h2>
+      <table>
+        <thead>
+          <tr><th>Gate</th><th>Actual</th><th>Threshold</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          ${metrics.qualityGates.checks
+            .map(
+              (c) =>
+                `<tr><td>${escapeHtml(c.name)}</td><td>${c.actual}</td><td>${escapeHtml(c.threshold)}</td><td><span class="badge ${c.passed ? 'badge-pass' : 'badge-fail'}">${c.passed ? 'PASS' : 'FAIL'}</span></td></tr>`,
+            )
+            .join('\n')}
+        </tbody>
+      </table>
+    </section>`
+        : ''
+    }
 
     <section>
       <h2>Execution &amp; Telemetry Log</h2>

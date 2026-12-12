@@ -5,6 +5,7 @@
 // =============================================================================
 
 import * as fs from 'fs';
+import * as http from 'http';
 import * as os from 'os';
 import * as path from 'path';
 import { BaseChatModel } from '@langchain/core/language_models/chat_models';
@@ -13,10 +14,17 @@ import { test, expect } from '../../src/agent-harness/playwright/healingFixture'
 import { MockApiManager } from '../utils/MockApiManager';
 import { GenerateAndFreezeGraph } from '../../src/agent-harness/graphs/GenerateAndFreezeGraph';
 import { SelfHealingGraph } from '../../src/agent-harness/graphs/SelfHealingGraph';
+import {
+  SpecToPrGraph,
+  isSafeGeneratedPath,
+  weakensTest,
+} from '../../src/agent-harness/graphs/SpecToPrGraph';
+import { runCalibration } from '../../src/agent-harness/eval/CalibrationRunner';
+import { formatJiraIssueMarkdown } from '../../src/agent-harness/integrations/JiraClient';
 import { resolveLLM } from '../../src/agent-harness/llm/LLMProvider';
 
 test.describe('🤖 Self-Healing AI Harness & Generate-Then-Freeze @smoke @agent', () => {
-  test.use({ storageState: undefined });
+  test.use({ storageState: undefined, llmProvider: 'local-heuristic' });
 
   test('SH-001 | Heals broken DOM locators via Accessibility-Tree Fallback and logs PR diffs', async ({
     page,
@@ -31,6 +39,7 @@ test.describe('🤖 Self-Healing AI Harness & Generate-Then-Freeze @smoke @agent
       intent: 'Enter source city into From input',
     });
     expect(srcHeal).not.toBeNull();
+    expect(srcHeal!.provider).toBe('local-heuristic');
     expect(srcHeal!.healed).toBe(true);
     expect(srcHeal!.actionSucceeded).toBe(true);
     expect(srcHeal!.prDiff?.unifiedDiff).toContain('--- a/');
@@ -58,6 +67,7 @@ test.describe('🤖 Self-Healing AI Harness & Generate-Then-Freeze @smoke @agent
     expect(summary.healing.totalHealingAttempts).toBe(3);
     expect(summary.healing.verifiedActions).toBe(3);
     expect(summary.healing.accuracyPercent).toBe(100);
+    expect(summary.qualityGates?.passed).toBe(true);
     expect(summary.tokens.totalTokens).toBeGreaterThan(0);
     expect(summary.prDiffsCount).toBe(3);
   });
@@ -219,5 +229,265 @@ test.describe('🤖 Self-Healing AI Harness & Generate-Then-Freeze @smoke @agent
     expect(domGuardResult.actionSucceeded).toBe(false);
     expect(domGuardResult.error).toMatch(/Ambiguous match: 2 DOM elements match/i);
     await expect(page.locator('#clicked')).toHaveText('none');
+  });
+
+  test('SH-005 | Calibration gate meets >=80% agreement against labeled ground truth', async () => {
+    const calibration = await runCalibration({
+      labelsPath: 'stories/healing_calibration.jsonl',
+      thresholdPercent: 80,
+      provider: 'local-heuristic',
+    });
+
+    expect(calibration.totalCases).toBe(8);
+    expect(calibration.agreementPercent).toBeGreaterThanOrEqual(80);
+    expect(calibration.passed).toBe(true);
+    expect(calibration.disagreements).toEqual([]);
+  });
+
+  test('SH-006 | SpecToPr safety guards reject unsafe paths and weakened assertions', () => {
+    expect(isSafeGeneratedPath('tests/api/search.spec.ts')).toBe(true);
+    expect(isSafeGeneratedPath('pages/SearchPage.ts')).toBe(true);
+    expect(isSafeGeneratedPath('../escape.ts')).toBe(false);
+    expect(isSafeGeneratedPath('/abs/tests/a.ts')).toBe(false);
+    expect(isSafeGeneratedPath('tests/a.js')).toBe(false);
+    expect(isSafeGeneratedPath('src/evil.ts')).toBe(false);
+
+    const orig = `expect(a).toBe(1);\nexpect(b).toBe(2);`;
+    expect(weakensTest(orig, `expect(a).toBe(1);`)).toBe(true);
+    expect(weakensTest(orig, `test.skip('x', () => {});\n${orig}`)).toBe(true);
+    expect(weakensTest(orig, `test.only('x', () => {});\n${orig}`)).toBe(true);
+    expect(weakensTest(orig, `${orig}\nexpect(c).toBe(3);`)).toBe(false);
+  });
+
+  test('SH-007 | SpecToPrGraph plans, generates API+UI tests, executes them, and pauses for approval', async () => {
+    const server = http.createServer((req, res) => {
+      const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
+      if (reqUrl.pathname === '/search') {
+        const from = reqUrl.searchParams.get('from');
+        const to = reqUrl.searchParams.get('to');
+        if (!from || !to) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Missing from/to' }));
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ buses: [{ operator: 'IntrCity', route: 'valid' }] }));
+        return;
+      }
+
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<!DOCTYPE html><html><body><main>
+        <input aria-label="Source City" placeholder="From" />
+        <input aria-label="Destination City" placeholder="To" />
+        <button>Search Buses</button>
+      </main></body></html>`);
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+    const addr = server.address() as { port: number };
+    const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+    let workdir = '';
+    const cpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-cp-'));
+    try {
+      const llm = resolveLLM('local-heuristic');
+      const graph = new SpecToPrGraph(llm, { checkpointDir: cpDir });
+      const started = await graph.start(
+        {
+          ticket: fs.readFileSync(path.resolve(process.cwd(), 'stories/sample-ticket.md'), 'utf-8'),
+          spec: fs.readFileSync(path.resolve(process.cwd(), 'stories/sample-openapi.yaml'), 'utf-8'),
+          apiUrl: baseUrl,
+          uiUrl: baseUrl,
+          pages: ['/'],
+          repo: process.cwd(),
+          dryRun: true,
+        },
+        `sh007-${Date.now()}`,
+      );
+      workdir = started.workdir;
+
+      expect(started.paused).toBe(true);
+      expect(started.passed).toBe(true);
+      expect(started.supervisorTrace).toEqual([
+        'planner',
+        'apiGenerator',
+        'uiGenerator',
+        'executor',
+        'review',
+      ]);
+      expect(started.reviewPayload?.files).toContain('tests/api/generated.api.spec.ts');
+      expect(started.reviewPayload?.files).toContain('pages/GeneratedPage.ts');
+      expect(started.reviewPayload?.files).toContain('tests/ui/generated.ui.spec.ts');
+
+      const resumed = await graph.resume(started.threadId, 'no');
+      expect(resumed.paused).toBe(false);
+      expect(resumed.approved).toBe(false);
+      expect(resumed.prUrl).toBeUndefined();
+    } finally {
+      server.close();
+      if (workdir && fs.existsSync(workdir)) {
+        fs.rmSync(workdir, { recursive: true, force: true });
+      }
+      fs.rmSync(cpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('SH-008 | Cyclic Supervisor-Worker repairs broken locator via Fixer and resumes persisted checkpoint', async () => {
+    const server = http.createServer((req, res) => {
+      const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
+      if (reqUrl.pathname === '/search') {
+        const from = reqUrl.searchParams.get('from');
+        const to = reqUrl.searchParams.get('to');
+        if (!from || !to) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Missing params' }));
+          return;
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ buses: [{ operator: 'IntrCity' }] }));
+        return;
+      }
+
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<!DOCTYPE html><html><body><main>
+        <input aria-label="Source City" placeholder="From" />
+        <input aria-label="Destination City" placeholder="To" />
+        <button>Search Buses</button>
+      </main></body></html>`);
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+    const addr = server.address() as { port: number };
+    const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+    // Wrap local-heuristic so uiGenerator initially emits a drifted selector (.stale-search-buses-btn)
+    const baseLlm = resolveLLM('local-heuristic');
+    class DriftedUiGenModel extends BaseChatModel {
+      _llmType() {
+        return 'drifted-ui-gen';
+      }
+      async _generate(messages: any[], options: any, runManager: any) {
+        const prompt = messages.map((m) => String(m.content)).join('\n');
+        if (prompt.includes('"task":"SPEC_TO_PR_UI_TESTS"')) {
+          return {
+            generations: [
+              {
+                text: '',
+                message: new AIMessage(
+                  JSON.stringify({
+                    files: [
+                      {
+                        path: 'pages/GeneratedPage.ts',
+                        content: `import { Page, expect } from '@playwright/test';
+export class GeneratedPage {
+  constructor(private readonly page: Page) {}
+  async open() { await this.page.goto('/', { waitUntil: 'domcontentloaded' }); }
+  async clickSearch() { await this.page.locator('.stale-search-buses-btn').click(); }
+}`,
+                      },
+                      {
+                        path: 'tests/ui/generated.ui.spec.ts',
+                        content: `import { test, expect } from '@playwright/test';
+import { GeneratedPage } from '../../pages/GeneratedPage';
+test('ui flow', async ({ page }) => {
+  const pom = new GeneratedPage(page);
+  await pom.open();
+  await pom.clickSearch();
+  await expect(page.locator('body')).toBeVisible();
+});`,
+                      },
+                    ],
+                  }),
+                ),
+              },
+            ],
+          };
+        }
+        return (baseLlm.model as any)._generate(messages, options, runManager);
+      }
+    }
+
+    const cpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'spec-cycle-cp-'));
+    let workdir = '';
+    try {
+      const wrappedLlm = {
+        provider: 'local-heuristic' as const,
+        modelName: 'drifted-ui-gen',
+        model: new DriftedUiGenModel({}),
+      };
+      const graph1 = new SpecToPrGraph(wrappedLlm, {
+        checkpointDir: cpDir,
+        actionTimeoutMs: 1_000,
+      });
+
+      const threadId = `sh008-${Date.now()}`;
+      const started = await graph1.start(
+        {
+          ticket: fs.readFileSync(path.resolve(process.cwd(), 'stories/sample-ticket.md'), 'utf-8'),
+          spec: fs.readFileSync(path.resolve(process.cwd(), 'stories/sample-openapi.yaml'), 'utf-8'),
+          apiUrl: baseUrl,
+          uiUrl: baseUrl,
+          pages: ['/'],
+          repo: process.cwd(),
+          dryRun: true,
+        },
+        threadId,
+      );
+      workdir = started.workdir;
+
+      // Verify cyclic execution: executor failed -> fixer repaired -> executor re-ran -> passed -> interruptBefore openPr
+      expect(started.paused).toBe(true);
+      expect(started.passed).toBe(true);
+      expect(started.supervisorTrace).toEqual([
+        'planner',
+        'apiGenerator',
+        'uiGenerator',
+        'executor',
+        'fixer',
+        'executor',
+        'review',
+      ]);
+      expect(started.reviewPayload?.changesByFixer).toContain('.stale-search-buses-btn');
+      expect(started.reviewPayload?.changesByFixer).toContain("getByRole('button', { name: 'Search Buses' })");
+
+      // Resume from a brand-new SpecToPrGraph instance reading the persisted FileCheckpointSaver
+      const graph2 = new SpecToPrGraph(baseLlm, { checkpointDir: cpDir });
+      const resumed = await graph2.resume(threadId, 'yes');
+      expect(resumed.paused).toBe(false);
+      expect(resumed.approved).toBe(true);
+      expect(resumed.prUrl).toBe('dry-run://pr-skipped');
+    } finally {
+      server.close();
+      if (workdir && fs.existsSync(workdir)) {
+        fs.rmSync(workdir, { recursive: true, force: true });
+      }
+      fs.rmSync(cpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('SH-009 | JiraClient formats Atlassian Document Format (ADF) tickets cleanly', () => {
+    const md = formatJiraIssueMarkdown({
+      key: 'QA-402',
+      fields: {
+        summary: 'Search buses endpoint validation',
+        description: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Return HTTP 200 with buses array.' }],
+            },
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Return HTTP 400 when parameters are missing.' }],
+            },
+          ],
+        },
+      },
+    });
+
+    expect(md).toContain('# Ticket QA-402: Search buses endpoint validation');
+    expect(md).toContain('Return HTTP 200 with buses array.');
+    expect(md).toContain('Return HTTP 400 when parameters are missing.');
   });
 });

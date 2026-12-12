@@ -1,6 +1,8 @@
 node_modules/
 playwright-report/
 test-results/
+agent-results/
+auth/
 screenshots/
 all-blob-reports/
 .git/

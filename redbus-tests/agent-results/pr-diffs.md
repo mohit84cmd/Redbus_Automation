@@ -1,6 +1,6 @@
-# Pull Request Self-Healing Locator Diffs (run-1797065920423)
+# Pull Request Self-Healing Locator Diffs (run-1797067971691)
 
-### 🩹 Self-Healed Locator Suggestion (`heal-1797065921373-suglc`)
+### 🩹 Self-Healed Locator Suggestion (`heal-1797067972646-ca64x`)
 - **File**: `src/agent-harness/eval/BenchmarkSuite.ts:78`
 - **Broken Selector**: `.sc-broken-source-input`
 - **Healed Locator**: `page.getByRole('combobox', { name: 'Source City' })`
@@ -20,7 +20,7 @@
      });
 ```
 
-### 🩹 Self-Healed Locator Suggestion (`heal-1797065922253-mj9cq`)
+### 🩹 Self-Healed Locator Suggestion (`heal-1797067973524-f9znp`)
 - **File**: `src/agent-harness/eval/BenchmarkSuite.ts:83`
 - **Broken Selector**: `input#stale_dest_field`
 - **Healed Locator**: `page.getByRole('combobox', { name: 'Destination City' })`
@@ -40,7 +40,7 @@
      });
 ```
 
-### 🩹 Self-Healed Locator Suggestion (`heal-1797065923093-vzdlp`)
+### 🩹 Self-Healed Locator Suggestion (`heal-1797067974345-wb06r`)
 - **File**: `src/agent-harness/eval/BenchmarkSuite.ts:88`
 - **Broken Selector**: `.searchButtonWrapper___OLD999`
 - **Healed Locator**: `page.getByRole('button', { name: 'Search Buses' })`
@@ -60,7 +60,7 @@
      });
 ```
 
-### 🩹 Self-Healed Locator Suggestion (`heal-1797065923968-ohgc8`)
+### 🩹 Self-Healed Locator Suggestion (`heal-1797067975230-sy2jo`)
 - **File**: `src/agent-harness/eval/BenchmarkSuite.ts:95`
 - **Broken Selector**: `input.legacy-ac-filter`
 - **Healed Locator**: `page.getByRole('checkbox', { name: 'AC' })`
@@ -80,7 +80,7 @@
      });
 ```
 
-### 🩹 Self-Healed Locator Suggestion (`heal-1797065924860-o0553`)
+### 🩹 Self-Healed Locator Suggestion (`heal-1797067976124-r4dpl`)
 - **File**: `src/agent-harness/eval/BenchmarkSuite.ts:105`
 - **Broken Selector**: `button.viewSeats___DEAD01`
 - **Healed Locator**: `page.getByRole('button', { name: 'View Seats' })`

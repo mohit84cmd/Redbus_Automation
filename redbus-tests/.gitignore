@@ -8,6 +8,7 @@ test-results/
 playwright-report/
 blob-report/
 all-blob-reports/
+agent-results/
 
 # Screenshots & Debug Artifacts (Keep Local Only)
 screenshots/

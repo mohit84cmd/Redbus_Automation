@@ -170,6 +170,7 @@ export interface RecordedStep {
   action: PlannedStep['action'] | 'goto';
   locatorCode?: string;
   selectorString?: string;
+  isUnique?: boolean;
   value?: string;
   targetRef?: string;
   verified: boolean;
@@ -195,7 +196,7 @@ export interface ExplorationResult {
   errors: string[];
 }
 
-// ── Evaluation Metrics Types ─────────────────────────────────────────────────
+// ── Evaluation Metrics & Quality Gate Types ──────────────────────────────────
 
 export interface MetricEventRecord {
   id: string;
@@ -208,6 +209,25 @@ export interface MetricEventRecord {
   provider: LLMProviderName;
   model: string;
   details?: Record<string, unknown>;
+}
+
+export interface QualityGateConfig {
+  minHealingAccuracyPercent: number;
+  minFrozenReplayPassRatePercent: number;
+  maxP95HealingLatencyMs: number;
+  maxAvgTokensPerRun: number;
+}
+
+export interface QualityGateCheck {
+  name: string;
+  actual: number;
+  threshold: string;
+  passed: boolean;
+}
+
+export interface QualityGateReport {
+  passed: boolean;
+  checks: QualityGateCheck[];
 }
 
 export interface EvaluationMetrics {
@@ -225,6 +245,8 @@ export interface EvaluationMetrics {
     accuracyPercent: number;
     avgPrimaryLatencyMs: number;
     avgHealingLatencyMs: number;
+    p95HealingLatencyMs: number;
+    avgTokensPerHealing: number;
   };
   generation: {
     storiesExplored: number;
@@ -233,11 +255,136 @@ export interface EvaluationMetrics {
     frozenReplayAttempts: number;
     frozenReplayPassed: number;
     avgExploreLatencyMs: number;
+    p95ExploreLatencyMs: number;
     avgFrozenReplayLatencyMs: number;
+    avgTokensPerExplore: number;
     speedupFactor: number;
   };
   tokens: TokenUsage;
   totalExecutionLatencyMs: number;
   prDiffsCount: number;
+  qualityGates?: QualityGateReport;
   records: MetricEventRecord[];
+}
+
+// ── Calibration Types ────────────────────────────────────────────────────────
+
+export interface CalibrationLabel {
+  id: string;
+  description: string;
+  html: string;
+  brokenSelector: string;
+  action: LocatorActionType;
+  actionValue?: string;
+  intent: string;
+  expectedOutcome: 'matched' | 'not_found' | 'ambiguous';
+  expectedRole?: string;
+  expectedAccessibleName?: string;
+}
+
+export interface CalibrationDisagreement {
+  id: string;
+  description: string;
+  expectedOutcome: string;
+  actualOutcome: string;
+  details: string;
+}
+
+export interface CalibrationResult {
+  totalCases: number;
+  agreedCases: number;
+  agreementPercent: number;
+  thresholdPercent: number;
+  passed: boolean;
+  provider: LLMProviderName;
+  model: string;
+  tokenUsage: TokenUsage;
+  durationMs: number;
+  disagreements: CalibrationDisagreement[];
+}
+
+// ── Spec-to-PR QA Pipeline Types ─────────────────────────────────────────────
+
+export const ScenarioSchema = z.object({
+  title: z.string(),
+  type: z.enum(['positive', 'negative', 'boundary', 'security']),
+  layer: z.enum(['api', 'ui']),
+  steps: z.array(z.string()),
+  expected: z.string(),
+});
+
+export type QAScenario = z.infer<typeof ScenarioSchema>;
+
+export const PlanSchema = z.object({
+  scenarios: z.array(ScenarioSchema),
+});
+
+export const GeneratedFileSchema = z.object({
+  path: z.string().describe('Relative path under tests/ or pages/ ending with .ts'),
+  content: z.string().describe('Full TypeScript file source code'),
+});
+
+export const GeneratedFilesSchema = z.object({
+  files: z.array(GeneratedFileSchema),
+});
+
+export const FixProposalSchema = z.object({
+  productBugs: z.array(z.string()),
+  files: z.array(GeneratedFileSchema),
+});
+
+export const SupervisorDecisionSchema = z.object({
+  nextWorker: z.enum([
+    'planner',
+    'apiGenerator',
+    'uiGenerator',
+    'executor',
+    'fixer',
+    'review',
+    'end',
+  ]),
+  reason: z.string(),
+});
+
+export interface SpecToPrInput {
+  ticket: string;
+  spec: string;
+  apiUrl: string;
+  uiUrl: string;
+  pages: string[];
+  repo: string;
+  jiraIssueKey?: string;
+  useDocker?: boolean;
+  mockMode?: boolean;
+  dryRun?: boolean;
+  playwrightVersion?: string;
+  maxFixes?: number;
+  checkpointDir?: string;
+}
+
+export interface SpecToPrReviewPayload {
+  passed: boolean;
+  productBugs: string[];
+  files: string[];
+  changesByFixer: string;
+  logTail: string;
+  workdir: string;
+  supervisorTrace: string[];
+}
+
+export interface SpecToPrResult {
+  paused: boolean;
+  threadId: string;
+  reviewPayload?: SpecToPrReviewPayload;
+  approved?: boolean;
+  passed: boolean;
+  productBugs: string[];
+  files: Record<string, string>;
+  workdir: string;
+  prUrl?: string;
+  supervisorTrace: string[];
+  tokenUsage: TokenUsage;
+  durationMs: number;
+  provider: LLMProviderName;
+  model: string;
 }

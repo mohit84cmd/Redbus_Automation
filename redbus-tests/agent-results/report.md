@@ -1,9 +1,9 @@
 # 🤖 Self-Healing AI Test Harness — Evaluation Report
 
-- **Run ID**: `run-1797065920423`
-- **Timestamp**: 2026-12-12T08:58:48.805Z
+- **Run ID**: `run-1797067971691`
+- **Timestamp**: 2026-12-12T09:32:59.943Z
 - **LLM Provider / Model**: `local-heuristic` / `heuristic-v1`
-- **Total Harness Execution Latency**: 8382 ms
+- **Total Harness Execution Latency**: 8252 ms
 
 ## 1. Accessibility-Tree Self-Healing Metrics
 | Metric | Value |
@@ -14,7 +14,8 @@
 | Verified Browser Actions | 5 |
 | **Locator Healing Accuracy** | **100%** |
 | Avg Primary Check Latency | 673 ms |
-| Avg Healing LLM+DOM Latency | 57 ms |
+| Avg / P95 Healing Latency | 58 ms / 78 ms |
+| Avg Tokens per Healing | 622 |
 | Pull-Request Diffs Logged | 5 |
 
 ## 2. Generate-Then-Freeze Metrics
@@ -24,20 +25,29 @@
 | Frozen Specs Generated | 2 |
 | Total Deterministic Steps | 11 |
 | Frozen Replay Pass Rate | 2/2 |
-| Avg Exploration Latency | 150 ms |
-| Avg Frozen Replay Latency | 1756 ms |
+| Avg / P95 Exploration Latency | 146 ms / 154 ms |
+| Avg Tokens per Story Explore | 3007 |
+| Avg Frozen Replay Latency | 1692 ms |
 | CI Speedup Factor | 0.09x |
 
 ## 3. Token Usage & Cost
 | Metric | Value |
 | --- | --- |
-| Prompt Tokens | 8180 |
-| Completion Tokens | 939 |
-| Total Tokens | 9119 |
+| Prompt Tokens | 8182 |
+| Completion Tokens | 941 |
+| Total Tokens | 9123 |
 | Estimated Cost (USD) | $0.000000 |
 
-## 4. Logged Pull-Request Locator Diffs
-### 🩹 Self-Healed Locator Suggestion (`heal-1797065921373-suglc`)
+## 4. Quality Gates (PASSED)
+| Gate | Actual | Threshold | Status |
+| --- | --- | --- | --- |
+| Healing Accuracy (%) | 100 | >= 80% | PASS |
+| P95 Healing Latency (ms) | 78 | <= 10000 ms | PASS |
+| Frozen Replay Pass Rate (%) | 100 | >= 100% | PASS |
+| Avg Tokens per LLM Operation | 1303 | <= 5000 | PASS |
+
+## 5. Logged Pull-Request Locator Diffs
+### 🩹 Self-Healed Locator Suggestion (`heal-1797067972646-ca64x`)
 - **File**: `src/agent-harness/eval/BenchmarkSuite.ts:78`
 - **Broken Selector**: `.sc-broken-source-input`
 - **Healed Locator**: `page.getByRole('combobox', { name: 'Source City' })`
@@ -57,7 +67,7 @@
      });
 ```
 
-### 🩹 Self-Healed Locator Suggestion (`heal-1797065922253-mj9cq`)
+### 🩹 Self-Healed Locator Suggestion (`heal-1797067973524-f9znp`)
 - **File**: `src/agent-harness/eval/BenchmarkSuite.ts:83`
 - **Broken Selector**: `input#stale_dest_field`
 - **Healed Locator**: `page.getByRole('combobox', { name: 'Destination City' })`
@@ -77,7 +87,7 @@
      });
 ```
 
-### 🩹 Self-Healed Locator Suggestion (`heal-1797065923093-vzdlp`)
+### 🩹 Self-Healed Locator Suggestion (`heal-1797067974345-wb06r`)
 - **File**: `src/agent-harness/eval/BenchmarkSuite.ts:88`
 - **Broken Selector**: `.searchButtonWrapper___OLD999`
 - **Healed Locator**: `page.getByRole('button', { name: 'Search Buses' })`
@@ -97,7 +107,7 @@
      });
 ```
 
-### 🩹 Self-Healed Locator Suggestion (`heal-1797065923968-ohgc8`)
+### 🩹 Self-Healed Locator Suggestion (`heal-1797067975230-sy2jo`)
 - **File**: `src/agent-harness/eval/BenchmarkSuite.ts:95`
 - **Broken Selector**: `input.legacy-ac-filter`
 - **Healed Locator**: `page.getByRole('checkbox', { name: 'AC' })`
@@ -117,7 +127,7 @@
      });
 ```
 
-### 🩹 Self-Healed Locator Suggestion (`heal-1797065924860-o0553`)
+### 🩹 Self-Healed Locator Suggestion (`heal-1797067976124-r4dpl`)
 - **File**: `src/agent-harness/eval/BenchmarkSuite.ts:105`
 - **Broken Selector**: `button.viewSeats___DEAD01`
 - **Healed Locator**: `page.getByRole('button', { name: 'View Seats' })`

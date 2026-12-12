@@ -1,0 +1,24 @@
+openapi: 3.0.3
+info:
+  title: Bus Search API
+  version: 1.0.0
+paths:
+  /search:
+    get:
+      summary: Search available buses between two cities
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching buses list
+        '400':
+          description: Missing required query parameters
