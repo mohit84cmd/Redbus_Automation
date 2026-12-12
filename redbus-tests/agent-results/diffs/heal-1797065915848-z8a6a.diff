@@ -1,0 +1,9 @@
+--- a/src/agent-harness/cli.ts
++++ b/src/agent-harness/cli.ts
+@@ -164,5 +164,5 @@
+       await page.goto('https://www.redbus.in', { waitUntil: 'domcontentloaded' });
+ 
+-      const r1 = await healing.fill('.sc-broken-source-input', 'Mumbai', {
++      const r1 = await healing.fill('role=combobox[name=/Source City/i]', 'Mumbai', {
+         intent: 'Enter source city in From input field',
+       });

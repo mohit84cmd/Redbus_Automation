@@ -1,0 +1,9 @@
+--- a/src/agent-harness/eval/BenchmarkSuite.ts
++++ b/src/agent-harness/eval/BenchmarkSuite.ts
+@@ -86,5 +86,5 @@
+ 
+     // Broken locator #3: Hashed CSS-module class changed on Search button
+-    await healing.click('.searchButtonWrapper___OLD999', {
++    await healing.click('role=button[name=/Search Buses/i]', {
+       intent: 'Click Search buses submit button',
+     });

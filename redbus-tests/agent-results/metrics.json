@@ -1,60 +1,320 @@
 {
   "metrics": {
-    "runId": "run-1797065636972",
-    "timestamp": "2026-12-12T08:53:57.191Z",
+    "runId": "run-1797065920423",
+    "timestamp": "2026-12-12T08:58:48.805Z",
     "provider": "local-heuristic",
     "model": "heuristic-v1",
     "healing": {
-      "totalPrimaryChecks": 0,
-      "primarySuccesses": 0,
-      "totalHealingAttempts": 0,
-      "successfulHeals": 0,
-      "verifiedActions": 0,
+      "totalPrimaryChecks": 6,
+      "primarySuccesses": 1,
+      "totalHealingAttempts": 5,
+      "successfulHeals": 5,
+      "verifiedActions": 5,
       "failedHeals": 0,
       "accuracyPercent": 100,
-      "avgPrimaryLatencyMs": 0,
-      "avgHealingLatencyMs": 0
+      "avgPrimaryLatencyMs": 673,
+      "avgHealingLatencyMs": 57
     },
     "generation": {
-      "storiesExplored": 1,
-      "storiesFrozen": 1,
-      "totalStepsGenerated": 6,
-      "frozenReplayAttempts": 0,
-      "frozenReplayPassed": 0,
-      "avgExploreLatencyMs": 216,
-      "avgFrozenReplayLatencyMs": 0,
-      "speedupFactor": 0
+      "storiesExplored": 2,
+      "storiesFrozen": 2,
+      "totalStepsGenerated": 11,
+      "frozenReplayAttempts": 2,
+      "frozenReplayPassed": 2,
+      "avgExploreLatencyMs": 150,
+      "avgFrozenReplayLatencyMs": 1756,
+      "speedupFactor": 0.09
     },
     "tokens": {
-      "promptTokens": 3009,
-      "completionTokens": 319,
-      "totalTokens": 3328,
+      "promptTokens": 8180,
+      "completionTokens": 939,
+      "totalTokens": 9119,
       "estimatedCostUsd": 0
     },
-    "totalExecutionLatencyMs": 219,
-    "prDiffsCount": 0,
+    "totalExecutionLatencyMs": 8382,
+    "prDiffsCount": 5,
     "records": [
       {
-        "id": "explore-story-e2e-freeze-1797065637188",
-        "timestamp": "2026-12-12T08:53:57.188Z",
-        "kind": "explore_freeze",
-        "label": "story-e2e-freeze: RedBus Search & Freeze",
+        "id": "heal-1797065921373-suglc",
+        "timestamp": "2026-12-12T08:58:41.449Z",
+        "kind": "healing",
+        "label": ".sc-broken-source-input -> page.getByRole('combobox', { name: 'Source City' })",
         "success": true,
-        "latencyMs": 216,
+        "latencyMs": 76,
         "tokenUsage": {
-          "promptTokens": 3009,
+          "promptTokens": 537,
+          "completionTokens": 82,
+          "totalTokens": 619,
+          "estimatedCostUsd": 0
+        },
+        "provider": "local-heuristic",
+        "model": "heuristic-v1",
+        "details": {
+          "brokenSelector": ".sc-broken-source-input",
+          "healedLocatorCode": "page.getByRole('combobox', { name: 'Source City' })",
+          "targetRef": "e12",
+          "confidence": 0.98,
+          "verifiedUniqueMatch": true,
+          "attempts": 1
+        }
+      },
+      {
+        "id": "heal-1797065922253-mj9cq",
+        "timestamp": "2026-12-12T08:58:42.292Z",
+        "kind": "healing",
+        "label": "input#stale_dest_field -> page.getByRole('combobox', { name: 'Destination City' })",
+        "success": true,
+        "latencyMs": 39,
+        "tokenUsage": {
+          "promptTokens": 539,
+          "completionTokens": 86,
+          "totalTokens": 625,
+          "estimatedCostUsd": 0
+        },
+        "provider": "local-heuristic",
+        "model": "heuristic-v1",
+        "details": {
+          "brokenSelector": "input#stale_dest_field",
+          "healedLocatorCode": "page.getByRole('combobox', { name: 'Destination City' })",
+          "targetRef": "e13",
+          "confidence": 0.98,
+          "verifiedUniqueMatch": true,
+          "attempts": 1
+        }
+      },
+      {
+        "id": "heal-1797065923093-vzdlp",
+        "timestamp": "2026-12-12T08:58:43.166Z",
+        "kind": "healing",
+        "label": ".searchButtonWrapper___OLD999 -> page.getByRole('button', { name: 'Search Buses' })",
+        "success": true,
+        "latencyMs": 73,
+        "tokenUsage": {
+          "promptTokens": 540,
+          "completionTokens": 81,
+          "totalTokens": 621,
+          "estimatedCostUsd": 0
+        },
+        "provider": "local-heuristic",
+        "model": "heuristic-v1",
+        "details": {
+          "brokenSelector": ".searchButtonWrapper___OLD999",
+          "healedLocatorCode": "page.getByRole('button', { name: 'Search Buses' })",
+          "targetRef": "e14",
+          "confidence": 0.98,
+          "verifiedUniqueMatch": true,
+          "attempts": 1
+        }
+      },
+      {
+        "id": "heal-1797065923968-ohgc8",
+        "timestamp": "2026-12-12T08:58:44.029Z",
+        "kind": "healing",
+        "label": "input.legacy-ac-filter -> page.getByRole('checkbox', { name: 'AC' })",
+        "success": true,
+        "latencyMs": 61,
+        "tokenUsage": {
+          "promptTokens": 545,
+          "completionTokens": 72,
+          "totalTokens": 617,
+          "estimatedCostUsd": 0
+        },
+        "provider": "local-heuristic",
+        "model": "heuristic-v1",
+        "details": {
+          "brokenSelector": "input.legacy-ac-filter",
+          "healedLocatorCode": "page.getByRole('checkbox', { name: 'AC' })",
+          "targetRef": "e4",
+          "confidence": 0.98,
+          "verifiedUniqueMatch": true,
+          "attempts": 1
+        }
+      },
+      {
+        "id": "primary-1797065924060-t24g",
+        "timestamp": "2026-12-12T08:58:44.060Z",
+        "kind": "primary_ok",
+        "label": "input[aria-label=\"Sleeper\"]",
+        "success": true,
+        "latencyMs": 30,
+        "tokenUsage": {
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0
+        },
+        "provider": "local-heuristic",
+        "model": "heuristic-v1"
+      },
+      {
+        "id": "heal-1797065924860-o0553",
+        "timestamp": "2026-12-12T08:58:44.896Z",
+        "kind": "healing",
+        "label": "button.viewSeats___DEAD01 -> page.getByRole('button', { name: 'View Seats' })",
+        "success": true,
+        "latencyMs": 36,
+        "tokenUsage": {
+          "promptTokens": 550,
+          "completionTokens": 77,
+          "totalTokens": 627,
+          "estimatedCostUsd": 0
+        },
+        "provider": "local-heuristic",
+        "model": "heuristic-v1",
+        "details": {
+          "brokenSelector": "button.viewSeats___DEAD01",
+          "healedLocatorCode": "page.getByRole('button', { name: 'View Seats' })",
+          "targetRef": "e19",
+          "confidence": 0.98,
+          "verifiedUniqueMatch": true,
+          "attempts": 1
+        }
+      },
+      {
+        "id": "explore-story-redbus-search-1797065926915",
+        "timestamp": "2026-12-12T08:58:46.915Z",
+        "kind": "explore_freeze",
+        "label": "story-redbus-search: RedBus Bus Search Flow",
+        "success": true,
+        "latencyMs": 158,
+        "tokenUsage": {
+          "promptTokens": 3048,
           "completionTokens": 319,
-          "totalTokens": 3328,
+          "totalTokens": 3367,
           "estimatedCostUsd": 0
         },
         "provider": "local-heuristic",
         "model": "heuristic-v1",
         "details": {
           "stepsGenerated": 6,
-          "frozenSpecPath": "/var/folders/4_/2t1fb0x14qvgc314xj085nw80000gn/T/frozen-specs-WQ2y4b/story-e2e-freeze.frozen.spec.ts"
+          "frozenSpecPath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/tests/specs/frozen/story-redbus-search.frozen.spec.ts"
+        }
+      },
+      {
+        "id": "replay-story-redbus-search-1797065926915",
+        "timestamp": "2026-12-12T08:58:46.915Z",
+        "kind": "frozen_replay",
+        "label": "story-redbus-search (frozen deterministic replay)",
+        "success": true,
+        "latencyMs": 1818,
+        "tokenUsage": {
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0
+        },
+        "provider": "local-heuristic",
+        "model": "heuristic-v1",
+        "details": {
+          "speedupFactor": 0.09
+        }
+      },
+      {
+        "id": "explore-story-redbus-filter-1797065928784",
+        "timestamp": "2026-12-12T08:58:48.784Z",
+        "kind": "explore_freeze",
+        "label": "story-redbus-filter: RedBus Results Filter and Sort Flow",
+        "success": true,
+        "latencyMs": 142,
+        "tokenUsage": {
+          "promptTokens": 2421,
+          "completionTokens": 222,
+          "totalTokens": 2643,
+          "estimatedCostUsd": 0
+        },
+        "provider": "local-heuristic",
+        "model": "heuristic-v1",
+        "details": {
+          "stepsGenerated": 5,
+          "frozenSpecPath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/tests/specs/frozen/story-redbus-filter.frozen.spec.ts"
+        }
+      },
+      {
+        "id": "replay-story-redbus-filter-1797065928784",
+        "timestamp": "2026-12-12T08:58:48.784Z",
+        "kind": "frozen_replay",
+        "label": "story-redbus-filter (frozen deterministic replay)",
+        "success": true,
+        "latencyMs": 1693,
+        "tokenUsage": {
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": 0
+        },
+        "provider": "local-heuristic",
+        "model": "heuristic-v1",
+        "details": {
+          "speedupFactor": 0.08
         }
       }
     ]
   },
-  "prDiffs": []
+  "prDiffs": [
+    {
+      "id": "heal-1797065921373-suglc",
+      "timestamp": "2026-12-12T08:58:41.447Z",
+      "filePath": "src/agent-harness/eval/BenchmarkSuite.ts",
+      "line": 78,
+      "oldCode": "    await healing.fill('.sc-broken-source-input', 'Mumbai', {",
+      "newCode": "    await healing.fill('role=combobox[name=/Source City/i]', 'Mumbai', {",
+      "unifiedDiff": "--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -76,5 +76,5 @@\n \n     // Broken locator #1: Drifted CSS class for Source input\n-    await healing.fill('.sc-broken-source-input', 'Mumbai', {\n+    await healing.fill('role=combobox[name=/Source City/i]', 'Mumbai', {\n       intent: 'Enter source city in From input field',\n     });",
+      "prMarkdown": "### 🩹 Self-Healed Locator Suggestion (`heal-1797065921373-suglc`)\n- **File**: `src/agent-harness/eval/BenchmarkSuite.ts:78`\n- **Broken Selector**: `.sc-broken-source-input`\n- **Healed Locator**: `page.getByRole('combobox', { name: 'Source City' })`\n- **Accessibility Ref**: `[ref=e12]`\n- **Confidence**: `98%`\n- **Rationale**: Matched broken selector \".sc-broken-source-input\" (Enter source city in From input field) to accessibility node [e12] combobox \"Source City\".\n\n```diff\n--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -76,5 +76,5 @@\n \n     // Broken locator #1: Drifted CSS class for Source input\n-    await healing.fill('.sc-broken-source-input', 'Mumbai', {\n+    await healing.fill('role=combobox[name=/Source City/i]', 'Mumbai', {\n       intent: 'Enter source city in From input field',\n     });\n```\n",
+      "confidence": 0.98,
+      "rationale": "Matched broken selector \".sc-broken-source-input\" (Enter source city in From input field) to accessibility node [e12] combobox \"Source City\".",
+      "diffFilePath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/agent-results/diffs/heal-1797065921373-suglc.diff"
+    },
+    {
+      "id": "heal-1797065922253-mj9cq",
+      "timestamp": "2026-12-12T08:58:42.291Z",
+      "filePath": "src/agent-harness/eval/BenchmarkSuite.ts",
+      "line": 83,
+      "oldCode": "    await healing.fill('input#stale_dest_field', 'Pune', {",
+      "newCode": "    await healing.fill('role=combobox[name=/Destination City/i]', 'Pune', {",
+      "unifiedDiff": "--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -81,5 +81,5 @@\n \n     // Broken locator #2: Renamed legacy ID for Destination input\n-    await healing.fill('input#stale_dest_field', 'Pune', {\n+    await healing.fill('role=combobox[name=/Destination City/i]', 'Pune', {\n       intent: 'Enter destination city in To input field',\n     });",
+      "prMarkdown": "### 🩹 Self-Healed Locator Suggestion (`heal-1797065922253-mj9cq`)\n- **File**: `src/agent-harness/eval/BenchmarkSuite.ts:83`\n- **Broken Selector**: `input#stale_dest_field`\n- **Healed Locator**: `page.getByRole('combobox', { name: 'Destination City' })`\n- **Accessibility Ref**: `[ref=e13]`\n- **Confidence**: `98%`\n- **Rationale**: Matched broken selector \"input#stale_dest_field\" (Enter destination city in To input field) to accessibility node [e13] combobox \"Destination City\".\n\n```diff\n--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -81,5 +81,5 @@\n \n     // Broken locator #2: Renamed legacy ID for Destination input\n-    await healing.fill('input#stale_dest_field', 'Pune', {\n+    await healing.fill('role=combobox[name=/Destination City/i]', 'Pune', {\n       intent: 'Enter destination city in To input field',\n     });\n```\n",
+      "confidence": 0.98,
+      "rationale": "Matched broken selector \"input#stale_dest_field\" (Enter destination city in To input field) to accessibility node [e13] combobox \"Destination City\".",
+      "diffFilePath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/agent-results/diffs/heal-1797065922253-mj9cq.diff"
+    },
+    {
+      "id": "heal-1797065923093-vzdlp",
+      "timestamp": "2026-12-12T08:58:43.164Z",
+      "filePath": "src/agent-harness/eval/BenchmarkSuite.ts",
+      "line": 88,
+      "oldCode": "    await healing.click('.searchButtonWrapper___OLD999', {",
+      "newCode": "    await healing.click('role=button[name=/Search Buses/i]', {",
+      "unifiedDiff": "--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -86,5 +86,5 @@\n \n     // Broken locator #3: Hashed CSS-module class changed on Search button\n-    await healing.click('.searchButtonWrapper___OLD999', {\n+    await healing.click('role=button[name=/Search Buses/i]', {\n       intent: 'Click Search buses submit button',\n     });",
+      "prMarkdown": "### 🩹 Self-Healed Locator Suggestion (`heal-1797065923093-vzdlp`)\n- **File**: `src/agent-harness/eval/BenchmarkSuite.ts:88`\n- **Broken Selector**: `.searchButtonWrapper___OLD999`\n- **Healed Locator**: `page.getByRole('button', { name: 'Search Buses' })`\n- **Accessibility Ref**: `[ref=e14]`\n- **Confidence**: `98%`\n- **Rationale**: Matched broken selector \".searchButtonWrapper___OLD999\" (Click Search buses submit button) to accessibility node [e14] button \"Search Buses\".\n\n```diff\n--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -86,5 +86,5 @@\n \n     // Broken locator #3: Hashed CSS-module class changed on Search button\n-    await healing.click('.searchButtonWrapper___OLD999', {\n+    await healing.click('role=button[name=/Search Buses/i]', {\n       intent: 'Click Search buses submit button',\n     });\n```\n",
+      "confidence": 0.98,
+      "rationale": "Matched broken selector \".searchButtonWrapper___OLD999\" (Click Search buses submit button) to accessibility node [e14] button \"Search Buses\".",
+      "diffFilePath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/agent-results/diffs/heal-1797065923093-vzdlp.diff"
+    },
+    {
+      "id": "heal-1797065923968-ohgc8",
+      "timestamp": "2026-12-12T08:58:44.028Z",
+      "filePath": "src/agent-harness/eval/BenchmarkSuite.ts",
+      "line": 95,
+      "oldCode": "    await healing.check('input.legacy-ac-filter', {",
+      "newCode": "    await healing.check('role=checkbox[name=/AC/i]', {",
+      "unifiedDiff": "--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -93,5 +93,5 @@\n \n     // Broken locator #4: Legacy class on AC filter checkbox\n-    await healing.check('input.legacy-ac-filter', {\n+    await healing.check('role=checkbox[name=/AC/i]', {\n       intent: 'Check AC bus filter checkbox',\n     });",
+      "prMarkdown": "### 🩹 Self-Healed Locator Suggestion (`heal-1797065923968-ohgc8`)\n- **File**: `src/agent-harness/eval/BenchmarkSuite.ts:95`\n- **Broken Selector**: `input.legacy-ac-filter`\n- **Healed Locator**: `page.getByRole('checkbox', { name: 'AC' })`\n- **Accessibility Ref**: `[ref=e4]`\n- **Confidence**: `98%`\n- **Rationale**: Matched broken selector \"input.legacy-ac-filter\" (Check AC bus filter checkbox) to accessibility node [e4] checkbox \"AC\".\n\n```diff\n--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -93,5 +93,5 @@\n \n     // Broken locator #4: Legacy class on AC filter checkbox\n-    await healing.check('input.legacy-ac-filter', {\n+    await healing.check('role=checkbox[name=/AC/i]', {\n       intent: 'Check AC bus filter checkbox',\n     });\n```\n",
+      "confidence": 0.98,
+      "rationale": "Matched broken selector \"input.legacy-ac-filter\" (Check AC bus filter checkbox) to accessibility node [e4] checkbox \"AC\".",
+      "diffFilePath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/agent-results/diffs/heal-1797065923968-ohgc8.diff"
+    },
+    {
+      "id": "heal-1797065924860-o0553",
+      "timestamp": "2026-12-12T08:58:44.895Z",
+      "filePath": "src/agent-harness/eval/BenchmarkSuite.ts",
+      "line": 105,
+      "oldCode": "    await healing.click('button.viewSeats___DEAD01', {",
+      "newCode": "    await healing.click('role=button[name=/View Seats/i]', {",
+      "unifiedDiff": "--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -103,5 +103,5 @@\n \n     // Broken locator #5: Drifted hashed button class on View Seats\n-    await healing.click('button.viewSeats___DEAD01', {\n+    await healing.click('role=button[name=/View Seats/i]', {\n       intent: 'Click View Seats button',\n     });",
+      "prMarkdown": "### 🩹 Self-Healed Locator Suggestion (`heal-1797065924860-o0553`)\n- **File**: `src/agent-harness/eval/BenchmarkSuite.ts:105`\n- **Broken Selector**: `button.viewSeats___DEAD01`\n- **Healed Locator**: `page.getByRole('button', { name: 'View Seats' })`\n- **Accessibility Ref**: `[ref=e19]`\n- **Confidence**: `98%`\n- **Rationale**: Matched broken selector \"button.viewSeats___DEAD01\" (Click View Seats button) to accessibility node [e19] button \"View Seats\".\n\n```diff\n--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -103,5 +103,5 @@\n \n     // Broken locator #5: Drifted hashed button class on View Seats\n-    await healing.click('button.viewSeats___DEAD01', {\n+    await healing.click('role=button[name=/View Seats/i]', {\n       intent: 'Click View Seats button',\n     });\n```\n",
+      "confidence": 0.98,
+      "rationale": "Matched broken selector \"button.viewSeats___DEAD01\" (Click View Seats button) to accessibility node [e19] button \"View Seats\".",
+      "diffFilePath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/agent-results/diffs/heal-1797065924860-o0553.diff"
+    }
+  ]
 }

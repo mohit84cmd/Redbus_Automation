@@ -1,0 +1,9 @@
+--- a/src/agent-harness/cli.ts
++++ b/src/agent-harness/cli.ts
+@@ -174,5 +174,5 @@
+       });
+       await page.waitForURL(/bus-tickets/i, { timeout: 5_000 }).catch(() => {});
+-      const r4 = await healing.check('input.legacy-ac-filter', {
++      const r4 = await healing.check('role=checkbox[name=/AC/i]', {
+         intent: 'Check AC filter checkbox',
+       });

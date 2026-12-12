@@ -21,6 +21,7 @@ import {
 export interface SelfHealingOptions {
   llm: ResolvedLLM;
   maxAttempts?: number;
+  minConfidence?: number;
   outputDir?: string;
   actionTimeoutMs?: number;
 }
@@ -40,6 +41,7 @@ const HealingState = Annotation.Root({
   selectorString: Annotation<string>({ reducer: (_, b) => b, default: () => '' }),
   verifiedUniqueMatch: Annotation<boolean>({ reducer: (_, b) => b, default: () => false }),
   actionSucceeded: Annotation<boolean>({ reducer: (_, b) => b, default: () => false }),
+  abortRetry: Annotation<boolean>({ reducer: (_, b) => b, default: () => false }),
   tokenUsage: Annotation<TokenUsage>({
     reducer: (a, b) => addTokenUsage(a, b),
     default: () => emptyTokenUsage(),
@@ -56,7 +58,9 @@ Rules:
 2. Match the element's ARIA role to the intended Playwright action (e.g., textbox/combobox for fill, checkbox/switch for check, button/link/option/tab for click).
 3. Prefer accessible semantics (role + accessible name) over brittle CSS/XPath.
 4. Never repeat a ref that already failed in PREVIOUS_ATTEMPT_FEEDBACK.
-5. Output structured JSON matching the schema.`;
+5. If NO element in the snapshot reasonably matches the broken selector and intent, set targetRef="", role="none", confidence=0, and explain why in rationale.
+6. If SEVERAL elements in the snapshot match ambiguously with no clear distinguishing attribute, set targetRef="", confidence=0, list their refs in ambiguousRefs, and explain why in rationale.
+7. Output structured JSON matching the schema.`;
 
 async function executePlaywrightAction(
   locator: Locator,
@@ -64,7 +68,7 @@ async function executePlaywrightAction(
   value?: string,
   timeoutMs = 5_000,
 ): Promise<void> {
-  const target = locator.first();
+  const target = locator;
   switch (action) {
     case 'click':
       await target.click({ timeout: timeoutMs });
@@ -102,12 +106,14 @@ async function executePlaywrightAction(
 export class SelfHealingGraph {
   private readonly llm: ResolvedLLM;
   private readonly maxAttempts: number;
+  private readonly minConfidence: number;
   private readonly outputDir?: string;
   private readonly actionTimeoutMs: number;
 
   constructor(options: SelfHealingOptions) {
     this.llm = options.llm;
     this.maxAttempts = options.maxAttempts ?? 2;
+    this.minConfidence = options.minConfidence ?? 0.65;
     this.outputDir = options.outputDir;
     this.actionTimeoutMs = options.actionTimeoutMs ?? 5_000;
   }
@@ -173,8 +179,31 @@ export class SelfHealingGraph {
         if (!prop) {
           return {
             actionSucceeded: false,
+            abortRetry: true,
             error: 'No healing proposal returned by LLM.',
             feedbackHistory: ['LLM returned null proposal.'],
+          };
+        }
+
+        if (prop.ambiguousRefs && prop.ambiguousRefs.length > 1) {
+          return {
+            actionSucceeded: false,
+            abortRetry: true,
+            verifiedUniqueMatch: false,
+            error: prop.rationale || `Ambiguous match: multiple accessibility refs (${prop.ambiguousRefs.join(', ')}) match.`,
+            feedbackHistory: [prop.rationale || `Ambiguous refs: ${prop.ambiguousRefs.join(', ')}`],
+          };
+        }
+
+        if (!prop.targetRef || prop.targetRef.toUpperCase() === 'NONE' || prop.confidence < this.minConfidence) {
+          return {
+            actionSucceeded: false,
+            abortRetry: true,
+            verifiedUniqueMatch: false,
+            error:
+              prop.rationale ||
+              `No confident match found (targetRef="${prop.targetRef}", confidence=${prop.confidence}).`,
+            feedbackHistory: [prop.rationale || 'No matching element found.'],
           };
         }
 
@@ -193,6 +222,20 @@ export class SelfHealingGraph {
           };
         }
 
+        if (!synthesized.isUnique || synthesized.matchCount !== 1) {
+          return {
+            healedLocatorCode: synthesized.locatorCode,
+            selectorString: synthesized.selectorString,
+            verifiedUniqueMatch: false,
+            actionSucceeded: false,
+            abortRetry: true,
+            error: `Ambiguous match: ${synthesized.matchCount} DOM elements match healed locator ${synthesized.locatorCode} for [ref=${prop.targetRef}].`,
+            feedbackHistory: [
+              `Ambiguous match: ${synthesized.matchCount} DOM elements matched ${synthesized.locatorCode}.`,
+            ],
+          };
+        }
+
         try {
           await executePlaywrightAction(
             synthesized.locator,
@@ -205,6 +248,7 @@ export class SelfHealingGraph {
             selectorString: synthesized.selectorString,
             verifiedUniqueMatch: synthesized.isUnique && synthesized.matchesTargetNode,
             actionSucceeded: true,
+            abortRetry: false,
             error: '',
           };
         } catch (err) {
@@ -248,6 +292,7 @@ export class SelfHealingGraph {
       .addEdge('diagnoseAndPropose', 'verifyCandidateInDom')
       .addConditionalEdges('verifyCandidateInDom', (state) => {
         if (state.actionSucceeded) return 'generatePrDiff';
+        if (state.abortRetry) return 'finalizeFailure';
         if (state.attempts < state.maxAttempts) return 'diagnoseAndPropose';
         return 'finalizeFailure';
       })

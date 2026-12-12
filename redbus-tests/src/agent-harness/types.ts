@@ -54,25 +54,29 @@ export interface HealingRequest {
 export const HealingProposalSchema = z.object({
   targetRef: z
     .string()
-    .describe('The exact ARIA reference ID from the snapshot (e.g. "e6") matching the intended element.'),
+    .describe('The exact ARIA reference ID from the snapshot (e.g. "e6") matching the intended element, or "" if no unique match exists.'),
   role: z
     .string()
-    .describe('The ARIA role of the target element (e.g. "button", "textbox", "combobox", "link", "checkbox").'),
+    .describe('The ARIA role of the target element (e.g. "button", "textbox", "combobox", "link", "checkbox"), or "none" when unmatched.'),
   accessibleName: z
     .string()
     .optional()
     .describe('The accessible name of the element if present in the snapshot.'),
   suggestedPlaywrightCode: z
     .string()
-    .describe('Candidate Playwright locator expression, e.g. page.getByRole("button", { name: "Search buses" }).'),
+    .describe('Candidate Playwright locator expression, e.g. page.getByRole("button", { name: "Search buses" }), or "" when unmatched/ambiguous.'),
   confidence: z
     .number()
     .min(0)
     .max(1)
-    .describe('Confidence score between 0 and 1.'),
+    .describe('Confidence score between 0 and 1 (0 if no element matches or multiple elements match ambiguously).'),
   rationale: z
     .string()
-    .describe('Concise explanation of why this element matches the broken locator and user intent.'),
+    .describe('Concise explanation of why this element matches, or why healing failed (no match / ambiguous).'),
+  ambiguousRefs: z
+    .array(z.string())
+    .optional()
+    .describe('ARIA ref IDs of competing elements when multiple elements match ambiguously.'),
 });
 
 export type HealingProposal = z.infer<typeof HealingProposalSchema>;

@@ -112,31 +112,31 @@
     <header>
       <div>
         <h1>Self-Healing AI Test Harness — Evaluation Dashboard</h1>
-        <div class="meta">Run ID: <code>run-1797065636972</code> • Provider: <code>local-heuristic/heuristic-v1</code></div>
+        <div class="meta">Run ID: <code>run-1797065920423</code> • Provider: <code>local-heuristic/heuristic-v1</code></div>
       </div>
-      <div class="meta">Generated: 2026-12-12T08:53:57.191Z</div>
+      <div class="meta">Generated: 2026-12-12T08:58:48.805Z</div>
     </header>
 
     <div class="grid">
       <div class="card">
         <div class="label">Locator Healing Accuracy</div>
         <div class="value">100%</div>
-        <div class="sub">0/0 healed &amp; verified</div>
+        <div class="sub">5/5 healed &amp; verified</div>
       </div>
       <div class="card">
         <div class="label">Token Usage (Run Total)</div>
-        <div class="value">3,328</div>
-        <div class="sub">3009 in / 319 out ($0.00000)</div>
+        <div class="value">9,119</div>
+        <div class="sub">8180 in / 939 out ($0.00000)</div>
       </div>
       <div class="card">
         <div class="label">Avg Healing Latency</div>
-        <div class="value">0 ms</div>
-        <div class="sub">Primary check avg: 0 ms</div>
+        <div class="value">57 ms</div>
+        <div class="sub">Primary check avg: 673 ms</div>
       </div>
       <div class="card">
         <div class="label">Generate-Then-Freeze</div>
-        <div class="value">1 frozen</div>
-        <div class="sub">6 steps • Replay: 0/0 (0x)</div>
+        <div class="value">2 frozen</div>
+        <div class="sub">11 steps • Replay: 2/2 (0.09x)</div>
       </div>
     </div>
 
@@ -155,11 +155,83 @@
         </thead>
         <tbody>
           <tr>
-          <td><code>explore_freeze</code></td>
-          <td>story-e2e-freeze: RedBus Search &amp; Freeze</td>
+          <td><code>healing</code></td>
+          <td>.sc-broken-source-input -&gt; page.getByRole(&#39;combobox&#39;, { name: &#39;Source City&#39; })</td>
           <td><span class="badge badge-pass">PASS</span></td>
-          <td>216 ms</td>
-          <td>3,328</td>
+          <td>76 ms</td>
+          <td>619</td>
+          <td>$0.000000</td>
+        </tr>
+<tr>
+          <td><code>healing</code></td>
+          <td>input#stale_dest_field -&gt; page.getByRole(&#39;combobox&#39;, { name: &#39;Destination City&#39; })</td>
+          <td><span class="badge badge-pass">PASS</span></td>
+          <td>39 ms</td>
+          <td>625</td>
+          <td>$0.000000</td>
+        </tr>
+<tr>
+          <td><code>healing</code></td>
+          <td>.searchButtonWrapper___OLD999 -&gt; page.getByRole(&#39;button&#39;, { name: &#39;Search Buses&#39; })</td>
+          <td><span class="badge badge-pass">PASS</span></td>
+          <td>73 ms</td>
+          <td>621</td>
+          <td>$0.000000</td>
+        </tr>
+<tr>
+          <td><code>healing</code></td>
+          <td>input.legacy-ac-filter -&gt; page.getByRole(&#39;checkbox&#39;, { name: &#39;AC&#39; })</td>
+          <td><span class="badge badge-pass">PASS</span></td>
+          <td>61 ms</td>
+          <td>617</td>
+          <td>$0.000000</td>
+        </tr>
+<tr>
+          <td><code>primary_ok</code></td>
+          <td>input[aria-label=&quot;Sleeper&quot;]</td>
+          <td><span class="badge badge-pass">PASS</span></td>
+          <td>30 ms</td>
+          <td>0</td>
+          <td>$0.000000</td>
+        </tr>
+<tr>
+          <td><code>healing</code></td>
+          <td>button.viewSeats___DEAD01 -&gt; page.getByRole(&#39;button&#39;, { name: &#39;View Seats&#39; })</td>
+          <td><span class="badge badge-pass">PASS</span></td>
+          <td>36 ms</td>
+          <td>627</td>
+          <td>$0.000000</td>
+        </tr>
+<tr>
+          <td><code>explore_freeze</code></td>
+          <td>story-redbus-search: RedBus Bus Search Flow</td>
+          <td><span class="badge badge-pass">PASS</span></td>
+          <td>158 ms</td>
+          <td>3,367</td>
+          <td>$0.000000</td>
+        </tr>
+<tr>
+          <td><code>frozen_replay</code></td>
+          <td>story-redbus-search (frozen deterministic replay)</td>
+          <td><span class="badge badge-pass">PASS</span></td>
+          <td>1818 ms</td>
+          <td>0</td>
+          <td>$0.000000</td>
+        </tr>
+<tr>
+          <td><code>explore_freeze</code></td>
+          <td>story-redbus-filter: RedBus Results Filter and Sort Flow</td>
+          <td><span class="badge badge-pass">PASS</span></td>
+          <td>142 ms</td>
+          <td>2,643</td>
+          <td>$0.000000</td>
+        </tr>
+<tr>
+          <td><code>frozen_replay</code></td>
+          <td>story-redbus-filter (frozen deterministic replay)</td>
+          <td><span class="badge badge-pass">PASS</span></td>
+          <td>1693 ms</td>
+          <td>0</td>
           <td>$0.000000</td>
         </tr>
         </tbody>
@@ -167,8 +239,87 @@
     </section>
 
     <section>
-      <h2>Pull-Request Locator Diffs (0)</h2>
-      <div class="empty">No PR locator diffs logged in this run.</div>
+      <h2>Pull-Request Locator Diffs (5)</h2>
+      <div class="diff-card">
+                <div class="diff-header">
+                  <strong>src/agent-harness/eval/BenchmarkSuite.ts:78</strong>
+                  <span class="badge badge-info">Confidence: 98%</span>
+                </div>
+                <p class="rationale">Matched broken selector &quot;.sc-broken-source-input&quot; (Enter source city in From input field) to accessibility node [e12] combobox &quot;Source City&quot;.</p>
+                <pre class="diff-pre">--- a/src/agent-harness/eval/BenchmarkSuite.ts
++++ b/src/agent-harness/eval/BenchmarkSuite.ts
+@@ -76,5 +76,5 @@
+ 
+     // Broken locator #1: Drifted CSS class for Source input
+-    await healing.fill(&#39;.sc-broken-source-input&#39;, &#39;Mumbai&#39;, {
++    await healing.fill(&#39;role=combobox[name=/Source City/i]&#39;, &#39;Mumbai&#39;, {
+       intent: &#39;Enter source city in From input field&#39;,
+     });</pre>
+              </div>
+<div class="diff-card">
+                <div class="diff-header">
+                  <strong>src/agent-harness/eval/BenchmarkSuite.ts:83</strong>
+                  <span class="badge badge-info">Confidence: 98%</span>
+                </div>
+                <p class="rationale">Matched broken selector &quot;input#stale_dest_field&quot; (Enter destination city in To input field) to accessibility node [e13] combobox &quot;Destination City&quot;.</p>
+                <pre class="diff-pre">--- a/src/agent-harness/eval/BenchmarkSuite.ts
++++ b/src/agent-harness/eval/BenchmarkSuite.ts
+@@ -81,5 +81,5 @@
+ 
+     // Broken locator #2: Renamed legacy ID for Destination input
+-    await healing.fill(&#39;input#stale_dest_field&#39;, &#39;Pune&#39;, {
++    await healing.fill(&#39;role=combobox[name=/Destination City/i]&#39;, &#39;Pune&#39;, {
+       intent: &#39;Enter destination city in To input field&#39;,
+     });</pre>
+              </div>
+<div class="diff-card">
+                <div class="diff-header">
+                  <strong>src/agent-harness/eval/BenchmarkSuite.ts:88</strong>
+                  <span class="badge badge-info">Confidence: 98%</span>
+                </div>
+                <p class="rationale">Matched broken selector &quot;.searchButtonWrapper___OLD999&quot; (Click Search buses submit button) to accessibility node [e14] button &quot;Search Buses&quot;.</p>
+                <pre class="diff-pre">--- a/src/agent-harness/eval/BenchmarkSuite.ts
++++ b/src/agent-harness/eval/BenchmarkSuite.ts
+@@ -86,5 +86,5 @@
+ 
+     // Broken locator #3: Hashed CSS-module class changed on Search button
+-    await healing.click(&#39;.searchButtonWrapper___OLD999&#39;, {
++    await healing.click(&#39;role=button[name=/Search Buses/i]&#39;, {
+       intent: &#39;Click Search buses submit button&#39;,
+     });</pre>
+              </div>
+<div class="diff-card">
+                <div class="diff-header">
+                  <strong>src/agent-harness/eval/BenchmarkSuite.ts:95</strong>
+                  <span class="badge badge-info">Confidence: 98%</span>
+                </div>
+                <p class="rationale">Matched broken selector &quot;input.legacy-ac-filter&quot; (Check AC bus filter checkbox) to accessibility node [e4] checkbox &quot;AC&quot;.</p>
+                <pre class="diff-pre">--- a/src/agent-harness/eval/BenchmarkSuite.ts
++++ b/src/agent-harness/eval/BenchmarkSuite.ts
+@@ -93,5 +93,5 @@
+ 
+     // Broken locator #4: Legacy class on AC filter checkbox
+-    await healing.check(&#39;input.legacy-ac-filter&#39;, {
++    await healing.check(&#39;role=checkbox[name=/AC/i]&#39;, {
+       intent: &#39;Check AC bus filter checkbox&#39;,
+     });</pre>
+              </div>
+<div class="diff-card">
+                <div class="diff-header">
+                  <strong>src/agent-harness/eval/BenchmarkSuite.ts:105</strong>
+                  <span class="badge badge-info">Confidence: 98%</span>
+                </div>
+                <p class="rationale">Matched broken selector &quot;button.viewSeats___DEAD01&quot; (Click View Seats button) to accessibility node [e19] button &quot;View Seats&quot;.</p>
+                <pre class="diff-pre">--- a/src/agent-harness/eval/BenchmarkSuite.ts
++++ b/src/agent-harness/eval/BenchmarkSuite.ts
+@@ -103,5 +103,5 @@
+ 
+     // Broken locator #5: Drifted hashed button class on View Seats
+-    await healing.click(&#39;button.viewSeats___DEAD01&#39;, {
++    await healing.click(&#39;role=button[name=/View Seats/i]&#39;, {
+       intent: &#39;Click View Seats button&#39;,
+     });</pre>
+              </div>
     </section>
   </div>
 </body>

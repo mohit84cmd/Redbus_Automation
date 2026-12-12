@@ -1,0 +1,9 @@
+--- a/src/agent-harness/eval/BenchmarkSuite.ts
++++ b/src/agent-harness/eval/BenchmarkSuite.ts
+@@ -93,5 +93,5 @@
+ 
+     // Broken locator #4: Legacy class on AC filter checkbox
+-    await healing.check('input.legacy-ac-filter', {
++    await healing.check('role=checkbox[name=/AC/i]', {
+       intent: 'Check AC bus filter checkbox',
+     });

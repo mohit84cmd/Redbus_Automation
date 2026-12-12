@@ -1,0 +1,9 @@
+--- a/src/agent-harness/cli.ts
++++ b/src/agent-harness/cli.ts
+@@ -177,5 +177,5 @@
+         intent: 'Check AC filter checkbox',
+       });
+-      const r5 = await healing.click('button.viewSeats___DEAD01', {
++      const r5 = await healing.click('role=button[name=/View Seats/i]', {
+         intent: 'Click View Seats button',
+       });

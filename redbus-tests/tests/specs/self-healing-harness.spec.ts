@@ -7,9 +7,12 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { BaseChatModel } from '@langchain/core/language_models/chat_models';
+import { AIMessage } from '@langchain/core/messages';
 import { test, expect } from '../../src/agent-harness/playwright/healingFixture';
 import { MockApiManager } from '../utils/MockApiManager';
 import { GenerateAndFreezeGraph } from '../../src/agent-harness/graphs/GenerateAndFreezeGraph';
+import { SelfHealingGraph } from '../../src/agent-harness/graphs/SelfHealingGraph';
 import { resolveLLM } from '../../src/agent-harness/llm/LLMProvider';
 
 test.describe('🤖 Self-Healing AI Harness & Generate-Then-Freeze @smoke @agent', () => {
@@ -104,5 +107,117 @@ test.describe('🤖 Self-Healing AI Harness & Generate-Then-Freeze @smoke @agent
     expect(frozenContent).not.toContain('SelfHealingPage');
 
     fs.rmSync(tmpOut, { recursive: true, force: true });
+  });
+
+  test('SH-003 | Fails when nothing in the accessibility tree matches the broken selector', async ({
+    page,
+    healingPage,
+    agentMetrics,
+  }) => {
+    await MockApiManager.injectFullMockSuite(page);
+    await page.goto('https://www.redbus.in', { waitUntil: 'domcontentloaded' });
+
+    await expect(
+      healingPage.click('.nonexistent-checkout-btn', {
+        intent: 'Click Proceed to Checkout button',
+        timeoutMs: 500,
+      }),
+    ).rejects.toThrow(/No matching accessibility element|could not recover/i);
+
+    const history = healingPage.getHealingHistory();
+    expect(history).toHaveLength(1);
+    expect(history[0].healed).toBe(false);
+    expect(history[0].actionSucceeded).toBe(false);
+    expect(history[0].prDiff).toBeUndefined();
+
+    const summary = agentMetrics.computeMetrics();
+    expect(summary.healing.totalHealingAttempts).toBe(1);
+    expect(summary.healing.failedHeals).toBe(1);
+    expect(summary.healing.verifiedActions).toBe(0);
+    expect(summary.prDiffsCount).toBe(0);
+  });
+
+  test('SH-004 | Fails when several elements match ambiguously', async ({
+    page,
+    healingPage,
+    agentMetrics,
+  }) => {
+    await page.setContent(`<!DOCTYPE html>
+      <html>
+        <body>
+          <main>
+            <div id="clicked">none</div>
+            <div class="bus-card">
+              <span>Operator A</span>
+              <button onclick="document.getElementById('clicked').textContent='A'">View Seats</button>
+            </div>
+            <div class="bus-card">
+              <span>Operator B</span>
+              <button onclick="document.getElementById('clicked').textContent='B'">View Seats</button>
+            </div>
+          </main>
+        </body>
+      </html>`);
+
+    // 1. Accessibility-level ambiguity: both "View Seats" buttons tie in the ARIA snapshot
+    await expect(
+      healingPage.click('.stale-view-seats-btn', {
+        intent: 'Click View Seats button',
+        timeoutMs: 500,
+      }),
+    ).rejects.toThrow(/Ambiguous match|could not recover/i);
+
+    await expect(page.locator('#clicked')).toHaveText('none');
+    const history = healingPage.getHealingHistory();
+    expect(history).toHaveLength(1);
+    expect(history[0].healed).toBe(false);
+    expect(history[0].actionSucceeded).toBe(false);
+    expect(history[0].prDiff).toBeUndefined();
+    expect(agentMetrics.computeMetrics().healing.failedHeals).toBe(1);
+
+    // 2. DOM-level uniqueness guard: even if an LLM returns one ref, SelfHealingGraph rejects matchCount > 1
+    class SingleRefStubModel extends BaseChatModel {
+      _llmType() {
+        return 'stub';
+      }
+      async _generate(messages: any[]) {
+        const promptText = messages.map((m) => String(m.content)).join('\n');
+        const refMatch = promptText.match(/button "View Seats" \[ref=(e\d+)\]/);
+        const pickedRef = refMatch ? refMatch[1] : 'e4';
+        return {
+          generations: [
+            {
+              text: '',
+              message: new AIMessage(
+                JSON.stringify({
+                  targetRef: pickedRef,
+                  role: 'button',
+                  accessibleName: 'View Seats',
+                  suggestedPlaywrightCode: "page.getByRole('button', { name: 'View Seats' })",
+                  confidence: 0.95,
+                  rationale: 'Stubbed single ref to verify DOM uniqueness guard',
+                }),
+              ),
+            },
+          ],
+        };
+      }
+    }
+
+    const graph = new SelfHealingGraph({
+      llm: { provider: 'local-heuristic', modelName: 'stub', model: new SingleRefStubModel({}) },
+    });
+    const domGuardResult = await graph.heal(page, {
+      brokenSelector: '.stale-view-seats-btn',
+      action: 'click',
+      intent: 'Click View Seats button',
+      errorMessage: 'Timeout',
+    });
+
+    expect(domGuardResult.healed).toBe(false);
+    expect(domGuardResult.verifiedUniqueMatch).toBe(false);
+    expect(domGuardResult.actionSucceeded).toBe(false);
+    expect(domGuardResult.error).toMatch(/Ambiguous match: 2 DOM elements match/i);
+    await expect(page.locator('#clicked')).toHaveText('none');
   });
 });

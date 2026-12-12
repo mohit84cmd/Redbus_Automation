@@ -1,0 +1,9 @@
+--- a/tests/specs/self-healing-harness.spec.ts
++++ b/tests/specs/self-healing-harness.spec.ts
+@@ -37,5 +37,5 @@
+     expect(srcHeal!.prDiff?.unifiedDiff).toContain('+++ b/');
+ 
+-    const destHeal = await healingPage.fill('input#deprecated_destination', 'Pune', {
++    const destHeal = await healingPage.fill('role=combobox[name=/Destination City/i]', 'Pune', {
+       intent: 'Enter destination city into To input',
+     });

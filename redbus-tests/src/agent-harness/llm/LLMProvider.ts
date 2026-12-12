@@ -77,12 +77,65 @@ const TOKEN_SYNONYMS: Record<string, string[]> = {
   nav: ['navigation', 'link', 'menu'],
 };
 
-function tokenize(text: string): string[] {
-  const expanded = text
+const GENERIC_FILLER_TOKENS = new Set([
+  'button',
+  'btn',
+  'link',
+  'input',
+  'textbox',
+  'combobox',
+  'searchbox',
+  'checkbox',
+  'chk',
+  'radio',
+  'switch',
+  'field',
+  'box',
+  'element',
+  'item',
+  'control',
+  'select',
+  'click',
+  'fill',
+  'enter',
+  'type',
+  'check',
+  'uncheck',
+  'press',
+  'hover',
+  'assert',
+  'visible',
+  'submit',
+  'the',
+  'into',
+  'for',
+  'in',
+  'on',
+  'at',
+  'of',
+  'with',
+  'and',
+  'or',
+  'page',
+  'old',
+  'new',
+  'stale',
+  'broken',
+  'legacy',
+  'deprecated',
+  'drifted',
+]);
+
+function tokenizeRaw(text: string): string[] {
+  return text
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter((t) => t.length >= 2);
+}
+
+function tokenize(text: string): string[] {
+  const expanded = tokenizeRaw(text);
   const out = new Set<string>(expanded);
   for (const tok of expanded) {
     for (const syn of TOKEN_SYNONYMS[tok] ?? []) {
@@ -158,79 +211,129 @@ export class LocalHeuristicChatModel extends BaseChatModel {
     const snapshot = extractBlock(prompt, 'ACCESSIBILITY_SNAPSHOT_START', 'ACCESSIBILITY_SNAPSHOT_END');
 
     const elements = SnapshotAnalyzer.parseAriaSnapshot(snapshot);
-    const queryTokens = tokenize(`${brokenSelector} ${intent}`);
+    const rawQueryTokens = tokenizeRaw(`${brokenSelector} ${intent}`).filter(
+      (t) => !GENERIC_FILLER_TOKENS.has(t),
+    );
+    const expandedQueryTokens = Array.from(
+      new Set([
+        ...rawQueryTokens,
+        ...rawQueryTokens.flatMap((t) =>
+          (TOKEN_SYNONYMS[t] ?? []).filter((syn) => !GENERIC_FILLER_TOKENS.has(syn)),
+        ),
+      ]),
+    );
 
     const rejectedRefs = new Set<string>();
     const rejMatches = feedback.matchAll(/ref=(e\d+)/g);
     for (const m of rejMatches) rejectedRefs.add(m[1]);
 
-    let bestEl: AccessibilityElement | null = null;
-    let bestScore = -Infinity;
+    const INPUT_ROLES = new Set(['textbox', 'combobox', 'searchbox', 'spinbutton']);
+    const CHECK_ROLES = new Set(['checkbox', 'switch', 'radio']);
+
+    const scored: Array<{ el: AccessibilityElement; score: number; identityOverlap: number }> = [];
 
     for (const el of elements) {
       if (rejectedRefs.has(el.ref)) continue;
       if (el.role === 'generic' && !el.name && !el.rawLine.includes('cursor=pointer')) continue;
 
-      let score = 0;
-      const elTokens = tokenize(`${el.role} ${el.name ?? ''} ${el.placeholder ?? ''} ${el.url ?? ''}`);
+      if (action === 'fill' && !INPUT_ROLES.has(el.role)) continue;
+      if ((action === 'check' || action === 'uncheck') && !CHECK_ROLES.has(el.role)) continue;
 
-      // Role compatibility with Playwright action
-      if (action === 'fill') {
-        if (['textbox', 'combobox', 'searchbox', 'spinbutton'].includes(el.role)) score += 6;
-        else score -= 4;
-      } else if (action === 'check' || action === 'uncheck') {
-        if (['checkbox', 'switch', 'radio'].includes(el.role)) score += 6;
-        else score -= 3;
-      } else if (action === 'selectOption') {
-        if (['combobox', 'listbox'].includes(el.role)) score += 6;
-      } else if (action === 'click') {
-        if (['button', 'link', 'menuitem', 'tab', 'option'].includes(el.role)) score += 5;
-        else if (el.rawLine.includes('cursor=pointer')) score += 3;
-      } else if (action === 'assertVisible' || action === 'assertText') {
-        if (el.name || el.placeholder) score += 2;
+      let roleBonus = 0;
+      if (action === 'fill' && INPUT_ROLES.has(el.role)) roleBonus = 6;
+      else if ((action === 'check' || action === 'uncheck') && CHECK_ROLES.has(el.role)) roleBonus = 6;
+      else if (action === 'selectOption' && ['combobox', 'listbox'].includes(el.role)) roleBonus = 6;
+      else if (action === 'click') {
+        if (['button', 'link', 'menuitem', 'tab', 'option'].includes(el.role)) roleBonus = 5;
+        else if (el.rawLine.includes('cursor=pointer')) roleBonus = 3;
+      } else if ((action === 'assertVisible' || action === 'assertText') && (el.name || el.placeholder)) {
+        roleBonus = 2;
       }
 
-      // Semantic token overlap
-      let overlap = 0;
-      for (const qt of queryTokens) {
-        if (elTokens.includes(qt)) {
-          overlap += 4;
-        } else if (elTokens.some((et) => et.includes(qt) || qt.includes(et))) {
-          overlap += 2;
+      const rawElIdentity = tokenizeRaw(`${el.name ?? ''} ${el.placeholder ?? ''} ${el.url ?? ''}`);
+      const expandedElIdentity = tokenize(`${el.name ?? ''} ${el.placeholder ?? ''} ${el.url ?? ''}`);
+
+      let identityOverlap = 0;
+      for (const qt of expandedQueryTokens) {
+        if (qt === 'to' && !INPUT_ROLES.has(el.role)) continue;
+        if (rawElIdentity.includes(qt)) {
+          identityOverlap += 4;
+        } else if (expandedElIdentity.includes(qt)) {
+          identityOverlap += 3;
+        } else if (
+          qt.length >= 3 &&
+          rawElIdentity.some((et) => et.length >= 3 && (et.includes(qt) || qt.includes(et)))
+        ) {
+          identityOverlap += 2;
         }
       }
-      score += overlap;
 
-      // Exact phrase boost
       const lowerName = (el.name ?? '').toLowerCase();
       const lowerIntent = intent.toLowerCase();
       if (lowerName && lowerIntent.includes(lowerName)) {
-        score += 5;
+        identityOverlap += 5;
       }
 
-      if (score > bestScore) {
-        bestScore = score;
-        bestEl = el;
-      }
+      if (identityOverlap === 0) continue;
+
+      scored.push({
+        el,
+        score: roleBonus + identityOverlap,
+        identityOverlap,
+      });
     }
 
-    if (!bestEl) {
-      bestEl = elements.find((e) => !rejectedRefs.has(e.ref) && e.role !== 'generic') ??
-        elements[0] ?? {
-          ref: 'e1',
-          role: 'generic',
-          rawLine: '',
-          depth: 0,
-        };
+    if (scored.length === 0) {
+      return {
+        targetRef: '',
+        role: 'none',
+        suggestedPlaywrightCode: '',
+        confidence: 0,
+        rationale: `No matching accessibility element found for "${brokenSelector}" (${intent || action}).`,
+      };
     }
 
+    scored.sort((a, b) => b.score - a.score);
+    const best = scored[0];
+    if (best.score < 6) {
+      return {
+        targetRef: '',
+        role: 'none',
+        suggestedPlaywrightCode: '',
+        confidence: 0,
+        rationale: `Low semantic match score (${best.score}) for "${brokenSelector}" (${intent || action}); refusing to guess.`,
+      };
+    }
+
+    const tiedCandidates = scored.filter(
+      (item) =>
+        item.score === best.score ||
+        (best.score - item.score <= 1 &&
+          item.el.role === best.el.role &&
+          (item.el.name ?? '').toLowerCase() === (best.el.name ?? '').toLowerCase()),
+    );
+
+    if (tiedCandidates.length > 1) {
+      const refs = tiedCandidates.map((c) => c.el.ref);
+      return {
+        targetRef: '',
+        role: best.el.role,
+        accessibleName: best.el.name,
+        suggestedPlaywrightCode: '',
+        confidence: 0,
+        ambiguousRefs: refs,
+        rationale: `Ambiguous match: ${tiedCandidates.length} accessibility elements (${refs.map((r) => `[${r}]`).join(', ')}) match "${intent || brokenSelector}".`,
+      };
+    }
+
+    const bestEl = best.el;
     const suggestedCode = bestEl.name
       ? `page.getByRole('${bestEl.role}', { name: '${bestEl.name.replace(/'/g, "\\'")}' })`
       : bestEl.placeholder
         ? `page.getByPlaceholder('${bestEl.placeholder.replace(/'/g, "\\'")}')`
         : `page.locator('aria-ref=${bestEl.ref}')`;
 
-    const normalizedConfidence = Math.max(0.55, Math.min(0.98, 0.55 + Math.max(0, bestScore) * 0.03));
+    const normalizedConfidence = Math.max(0.65, Math.min(0.98, 0.55 + Math.max(0, best.score) * 0.03));
 
     return {
       targetRef: bestEl.ref,
