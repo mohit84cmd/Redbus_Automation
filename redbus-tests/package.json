@@ -20,6 +20,7 @@
     "heal": "npx tsx heal-tests.ts",
     "agent:cli": "npx tsx src/agent-harness/cli.ts",
     "agent:heal": "npx tsx src/agent-harness/cli.ts heal --demo",
+    "agent:heal-report": "npx tsx src/agent-harness/cli.ts heal-report",
     "agent:spec-to-pr": "npx tsx src/agent-harness/cli.ts spec-to-pr",
     "agent:calibrate": "npx tsx src/agent-harness/cli.ts calibrate",
     "agent:explore": "npx tsx src/agent-harness/cli.ts explore --file stories/redbus-search.story.json --verify",

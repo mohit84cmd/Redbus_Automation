@@ -9,6 +9,7 @@ import { chromium } from '@playwright/test';
 import { MockApiManager } from '../../tests/utils/MockApiManager';
 import { runEvaluationBenchmark } from './eval/BenchmarkSuite';
 import { runCalibration } from './eval/CalibrationRunner';
+import { healFromPlaywrightReport } from './eval/ReportHealer';
 import { GenerateAndFreezeGraph } from './graphs/GenerateAndFreezeGraph';
 import { SpecToPrGraph } from './graphs/SpecToPrGraph';
 import { resolveLLM } from './llm/LLMProvider';
@@ -27,12 +28,13 @@ Usage:
   npx tsx src/agent-harness/cli.ts <command> [options]
 
 Commands:
-  explore     Explore a plain-English user story in Playwright via LangGraph and freeze it into deterministic TypeScript.
-  heal        Run Accessibility-Tree Fallback self-healing on a broken selector (or --demo for multi-scenario RedBus drift).
-  spec-to-pr  Run Spec-to-PR QA pipeline (plan -> generate -> execute <-> fix -> human approval -> PR).
-  calibrate   Validate healer/judge agreement against labeled ground-truth cases (stories/healing_calibration.jsonl).
-  eval        Run full evaluation benchmark (healing accuracy, P95 latency, token budget, quality gates, Generate-Then-Freeze).
-  dashboard   Launch the web-wrapped harness & evaluation dashboard (default: http://127.0.0.1:4173).
+  explore      Explore a plain-English user story in Playwright via LangGraph and freeze it into deterministic TypeScript.
+  heal         Run Accessibility-Tree Fallback self-healing on a broken selector (or --demo for multi-scenario RedBus drift).
+  heal-report  Heal failed Playwright locator tests from test-results/results.json + error-context.md and generate/apply PR diffs.
+  spec-to-pr   Run Spec-to-PR QA pipeline (plan -> generate -> execute <-> fix -> human approval -> PR).
+  calibrate    Validate healer/judge agreement against labeled ground-truth cases (stories/healing_calibration.jsonl).
+  eval         Run full evaluation benchmark (healing accuracy, P95 latency, token budget, quality gates, Generate-Then-Freeze).
+  dashboard    Launch the web-wrapped harness & evaluation dashboard (default: http://127.0.0.1:4173).
 
 Common Options:
   --provider <openai|anthropic|google|local-heuristic>   LLM provider (auto-detected from env if omitted)
@@ -47,7 +49,7 @@ Explore Options:
   --out <dir>        Frozen specs output directory (default: tests/specs/frozen)
   --verify           Execute generated frozen spec with Playwright to measure deterministic replay latency
 
-Heal Options:
+Heal / Heal-Report Options:
   --demo             Run the 5-scenario RedBus DOM drift recovery demo
   --url <url>        Target URL (default: https://www.redbus.in)
   --selector <sel>   Broken primary selector to heal
@@ -55,8 +57,27 @@ Heal Options:
   --value <val>      Value for fill/assertText
   --intent <text>    Intended element description
   --mock             Enable RedBus offline MockApiManager routes
+  --report <path>    Playwright JSON report path (default: test-results/results.json)
+  --apply            Apply generated .diff patches to failing source files
 
-Dashboard Options:
+Spec-to-PR Options:
+  --ticket <path>    Local ticket Markdown/text file
+  --jira <KEY>       Fetch live JIRA ticket (requires JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN)
+  --spec <path>      OpenAPI/Swagger YAML or JSON file
+  --api-url <url>    Target API base URL
+  --ui-url <url>     Target UI base URL
+  --pages <paths>    Relative UI routes to snapshot
+  --repo <dir>       Target repo/project directory (default: .)
+  --docker           Execute generated tests in Playwright Docker container
+  --dry-run          Skip git branch/commit/push/gh pr create
+  --resume <id>      Resume a paused HITL checkpoint thread ID
+  --no-prompt        Pause cleanly at HITL gate and print --resume command
+  --yes | --no       Approve or reject PR creation non-interactively
+
+Calibrate / Eval / Dashboard Options:
+  --file <path>      Calibration JSONL path (default: stories/healing_calibration.jsonl)
+  --threshold <pct>  Minimum calibration agreement % (default: 80)
+  --strict           Exit non-zero if any evaluation quality gate fails
   --port <port>      HTTP port for web-wrapped UI (default: 4173)
 `);
 }
@@ -230,6 +251,38 @@ async function cmdHeal(args: string[]): Promise<void> {
   }
 }
 
+async function cmdHealReport(args: string[]): Promise<void> {
+  const { values } = parseArgs({
+    args,
+    options: {
+      report: { type: 'string', default: 'test-results/results.json' },
+      apply: { type: 'boolean', default: false },
+      provider: { type: 'string' },
+      model: { type: 'string' },
+    },
+  });
+
+  console.log(`\n🩹 [Heal-Report] Inspecting ${values.report} for failed Playwright locators...`);
+  const summary = await healFromPlaywrightReport({
+    reportPath: path.resolve(process.cwd(), values.report!),
+    apply: values.apply,
+    provider: values.provider as LLMProviderName | undefined,
+    model: values.model,
+  });
+
+  console.log(`\n══════════════════════════════════════════════════════════════════════`);
+  console.log(`  Failures in Report       : ${summary.failuresFound}`);
+  console.log(`  Locator Timeouts Detected: ${summary.locatorFailuresDetected}`);
+  console.log(`  Healed & Diffs Generated : ${summary.healedCount}`);
+  console.log(`  Patches Applied          : ${summary.appliedCount}`);
+  console.log(`  Unhealed / Ambiguous     : ${summary.failedHealCount}`);
+  console.log(`  Tokens Used              : ${summary.tokenUsage.totalTokens}`);
+  if (summary.appliedFiles.length > 0) {
+    console.log(`  Modified Files           : ${summary.appliedFiles.join(', ')}`);
+  }
+  console.log(`══════════════════════════════════════════════════════════════════════\n`);
+}
+
 async function cmdSpecToPr(args: string[]): Promise<void> {
   const { values, positionals } = parseArgs({
     args,
@@ -241,7 +294,7 @@ async function cmdSpecToPr(args: string[]): Promise<void> {
       'api-url': { type: 'string' },
       'ui-url': { type: 'string' },
       pages: { type: 'string', multiple: true },
-      repo: { type: 'string', default: '..' },
+      repo: { type: 'string', default: '.' },
       docker: { type: 'boolean', default: false },
       mock: { type: 'boolean', default: false },
       'dry-run': { type: 'boolean', default: false },
@@ -587,6 +640,9 @@ async function main(): Promise<void> {
       break;
     case 'heal':
       await cmdHeal(rest);
+      break;
+    case 'heal-report':
+      await cmdHealReport(rest);
       break;
     case 'spec-to-pr':
       await cmdSpecToPr(rest);

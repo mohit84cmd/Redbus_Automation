@@ -82,8 +82,9 @@ export class FileCheckpointSaver extends MemorySaver {
     }
 
     const serializedWrites: SerializedThreadStore['writes'] = {};
+    const jsonPrefix = `${JSON.stringify([threadId]).slice(0, -1)},`;
     for (const [outerKey, innerMap] of Object.entries(this.writes)) {
-      if (outerKey.startsWith(`${threadId}::`) || outerKey.includes(threadId)) {
+      if (outerKey.startsWith(jsonPrefix) || outerKey.startsWith(`${threadId}::`)) {
         serializedWrites[outerKey] = {};
         for (const [innerKey, [tId, ch, valBytes, tp]] of Object.entries(innerMap)) {
           serializedWrites[outerKey][innerKey] = [tId, ch, encodeBytes(valBytes), tp];

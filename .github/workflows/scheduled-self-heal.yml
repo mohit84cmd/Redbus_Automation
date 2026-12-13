@@ -1,0 +1,144 @@
+name: 🕒 Scheduled Playwright Run & Auto-Heal PR
+
+on:
+  # Runs daily at 10:00 AM IST (04:30 UTC).
+  # To run at 10:00 AM UTC instead, change the cron below to '0 10 * * *'.
+  schedule:
+    - cron: '30 4 * * *'
+
+  workflow_dispatch:
+    inputs:
+      use_mocks:
+        description: 'Run with USE_MOCKS=true (offline/mock fallback)'
+        required: false
+        default: false
+        type: boolean
+      test_grep:
+        description: 'Optional Playwright --grep filter (e.g. @smoke)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  scheduled-test-and-heal:
+    name: Run Playwright Suite & Self-Heal Failures
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: redbus-tests
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: 'redbus-tests/package-lock.json'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium Browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright Tests
+        id: run_tests
+        continue-on-error: true
+        env:
+          CI: 'true'
+          USE_MOCKS: ${{ github.event.inputs.use_mocks || vars.USE_MOCKS || 'false' }}
+          TEST_GREP: ${{ github.event.inputs.test_grep || '' }}
+        run: |
+          if [ -n "$TEST_GREP" ]; then
+            npx playwright test --project=chromium --grep "$TEST_GREP"
+          else
+            npx playwright test --project=chromium
+          fi
+
+      - name: Run AI Self-Healer on Failures & Apply PR Diffs
+        id: self_heal
+        if: steps.run_tests.outcome == 'failure'
+        env:
+          AGENT_LLM_PROVIDER: ${{ vars.AGENT_LLM_PROVIDER || '' }}
+          AGENT_LLM_MODEL: ${{ vars.AGENT_LLM_MODEL || '' }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          npx tsx src/agent-harness/cli.ts heal-report --apply || true
+          if [ -n "$(git status --porcelain tests src)" ]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Type-Check & Verify Self-Healed Tests
+        id: verify_heal
+        if: steps.run_tests.outcome == 'failure' && steps.self_heal.outputs.has_changes == 'true'
+        continue-on-error: true
+        env:
+          CI: 'true'
+          USE_MOCKS: ${{ github.event.inputs.use_mocks || vars.USE_MOCKS || 'false' }}
+          TEST_GREP: ${{ github.event.inputs.test_grep || '' }}
+        run: |
+          npx tsc --noEmit
+          if [ -n "$TEST_GREP" ]; then
+            npx playwright test --project=chromium --grep "$TEST_GREP"
+          else
+            npx playwright test --project=chromium
+          fi
+
+      - name: Create Self-Healing Pull Request
+        if: steps.run_tests.outcome == 'failure' && steps.self_heal.outputs.has_changes == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="self-heal/run-${{ github.run_id }}-${{ github.run_attempt }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add tests src
+          git commit -m "fix(tests): auto-heal broken Playwright locators"
+          git push -u origin "$BRANCH"
+
+          VERIFY_STATUS="${{ steps.verify_heal.outcome }}"
+          {
+            echo "## 🤖 Automated Playwright Self-Healing PR"
+            echo ""
+            echo "- **Triggered by**: Scheduled 10:00 AM / failure recovery (\`${{ github.event_name }}\`)"
+            echo "- **Workflow Run**: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "- **Post-Heal Verification**: \`${VERIFY_STATUS}\`"
+            echo ""
+            if [ -f agent-results/pr-diffs.md ]; then
+              cat agent-results/pr-diffs.md
+            fi
+          } > /tmp/pr-body.md
+
+          gh pr create \
+            --head "$BRANCH" \
+            --title "fix(tests): auto-heal broken Playwright locators (run #${{ github.run_number }})" \
+            --body-file /tmp/pr-body.md
+
+      - name: Upload Test & Self-Healing Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scheduled-self-heal-artifacts-${{ github.run_id }}
+          path: |
+            redbus-tests/agent-results/
+            redbus-tests/test-results/
+          retention-days: 14
+
+      - name: Fail Job if Unhealed Failures Remain
+        if: steps.run_tests.outcome == 'failure' && steps.verify_heal.outcome != 'success'
+        run: |
+          echo "❌ Scheduled Playwright run failed and could not be cleanly healed & verified."
+          exit 1

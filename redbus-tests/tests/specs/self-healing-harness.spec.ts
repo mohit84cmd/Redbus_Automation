@@ -20,6 +20,7 @@ import {
   weakensTest,
 } from '../../src/agent-harness/graphs/SpecToPrGraph';
 import { runCalibration } from '../../src/agent-harness/eval/CalibrationRunner';
+import { healFromPlaywrightReport } from '../../src/agent-harness/eval/ReportHealer';
 import { formatJiraIssueMarkdown } from '../../src/agent-harness/integrations/JiraClient';
 import { resolveLLM } from '../../src/agent-harness/llm/LLMProvider';
 
@@ -489,5 +490,91 @@ test('ui flow', async ({ page }) => {
     expect(md).toContain('# Ticket QA-402: Search buses endpoint validation');
     expect(md).toContain('Return HTTP 200 with buses array.');
     expect(md).toContain('Return HTTP 400 when parameters are missing.');
+  });
+
+  test('SH-010 | ReportHealer extracts broken locator from results.json + error-context.md and writes PR diff', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'report-heal-'));
+    const outDir = path.join(tmpDir, 'agent-out');
+    const brokenSpec = path.join(tmpDir, 'broken.spec.ts');
+    const errorCtx = path.join(tmpDir, 'error-context.md');
+    const resultsJson = path.join(tmpDir, 'results.json');
+
+    try {
+      fs.writeFileSync(
+        brokenSpec,
+        [
+          `import { test } from '@playwright/test';`,
+          `test('click search', async ({ page }) => {`,
+          `  await page.locator('.stale-search-btn').click();`,
+          `});`,
+        ].join('\n'),
+        'utf-8',
+      );
+
+      fs.writeFileSync(
+        errorCtx,
+        [
+          `# Page snapshot`,
+          ``,
+          `\`\`\`yaml`,
+          `- main [ref=e2]:`,
+          `  - textbox "Source City" [ref=e3]`,
+          `  - button "Search Buses" [ref=e4]`,
+          `\`\`\``,
+        ].join('\n'),
+        'utf-8',
+      );
+
+      fs.writeFileSync(
+        resultsJson,
+        JSON.stringify({
+          suites: [
+            {
+              specs: [
+                {
+                  title: 'click search',
+                  file: brokenSpec,
+                  line: 2,
+                  tests: [
+                    {
+                      status: 'unexpected',
+                      results: [
+                        {
+                          status: 'timedOut',
+                          errors: [
+                            {
+                              message: "TimeoutError: locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for locator('.stale-search-btn')",
+                              location: { file: brokenSpec, line: 3, column: 46 },
+                            },
+                          ],
+                          attachments: [{ name: 'error-context', path: errorCtx }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+        'utf-8',
+      );
+
+      const summary = await healFromPlaywrightReport({
+        reportPath: resultsJson,
+        apply: false,
+        provider: 'local-heuristic',
+        outputDir: outDir,
+      });
+
+      expect(summary.failuresFound).toBe(1);
+      expect(summary.locatorFailuresDetected).toBe(1);
+      expect(summary.healedCount).toBe(1);
+      expect(summary.diffs).toHaveLength(1);
+      expect(summary.diffs[0].unifiedDiff).toContain("-  await page.locator('.stale-search-btn').click();");
+      expect(summary.diffs[0].unifiedDiff).toContain("+  await page.getByRole('button', { name: 'Search Buses' }).click();");
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

@@ -2,7 +2,7 @@
 // FROZEN DETERMINISTIC PLAYWRIGHT TEST (Generate-Then-Freeze Pattern)
 // Story ID : story-redbus-search
 // Title    : RedBus Bus Search Flow
-// Generated: 2026-12-12T09:32:56.373Z
+// Generated: 2026-12-13T10:42:51.657Z
 // Zero LLM calls at runtime — fast, predictable, inexpensive CI execution.
 // =============================================================================
 
