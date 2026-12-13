@@ -1,60 +1,60 @@
 {
   "metrics": {
-    "runId": "run-1797158566820",
-    "timestamp": "2026-12-13T10:42:55.777Z",
+    "runId": "run-1797159371741",
+    "timestamp": "2026-12-13T10:56:16.599Z",
     "provider": "local-heuristic",
     "model": "heuristic-v1",
     "healing": {
-      "totalPrimaryChecks": 6,
+      "totalPrimaryChecks": 4,
       "primarySuccesses": 1,
-      "totalHealingAttempts": 5,
-      "successfulHeals": 5,
-      "verifiedActions": 5,
+      "totalHealingAttempts": 3,
+      "successfulHeals": 3,
+      "verifiedActions": 3,
       "failedHeals": 0,
       "accuracyPercent": 100,
-      "avgPrimaryLatencyMs": 679,
-      "avgHealingLatencyMs": 69,
-      "p95HealingLatencyMs": 127,
-      "avgTokensPerHealing": 622
+      "avgPrimaryLatencyMs": 1145,
+      "avgHealingLatencyMs": 78,
+      "p95HealingLatencyMs": 106,
+      "avgTokensPerHealing": 608
     },
     "generation": {
-      "storiesExplored": 2,
-      "storiesFrozen": 2,
-      "totalStepsGenerated": 11,
-      "frozenReplayAttempts": 2,
-      "frozenReplayPassed": 2,
-      "avgExploreLatencyMs": 152,
-      "p95ExploreLatencyMs": 176,
-      "avgFrozenReplayLatencyMs": 1968,
-      "avgTokensPerExplore": 3007,
-      "speedupFactor": 0.08
+      "storiesExplored": 0,
+      "storiesFrozen": 0,
+      "totalStepsGenerated": 0,
+      "frozenReplayAttempts": 0,
+      "frozenReplayPassed": 0,
+      "avgExploreLatencyMs": 0,
+      "p95ExploreLatencyMs": 0,
+      "avgFrozenReplayLatencyMs": 0,
+      "avgTokensPerExplore": 0,
+      "speedupFactor": 0
     },
     "tokens": {
-      "promptTokens": 8182,
-      "completionTokens": 941,
-      "totalTokens": 9123,
+      "promptTokens": 1577,
+      "completionTokens": 248,
+      "totalTokens": 1825,
       "estimatedCostUsd": 0
     },
-    "totalExecutionLatencyMs": 8957,
-    "prDiffsCount": 5,
+    "totalExecutionLatencyMs": 4858,
+    "prDiffsCount": 3,
     "records": [
       {
-        "id": "heal-1797158567850-kxxxw",
-        "timestamp": "2026-12-13T10:42:47.977Z",
+        "id": "heal-1797159373274-9vcsa",
+        "timestamp": "2026-12-13T10:56:13.359Z",
         "kind": "healing",
-        "label": ".sc-broken-source-input -> page.getByRole('combobox', { name: 'Source City' })",
+        "label": ".drifted-source-box___xyz -> page.getByRole('combobox', { name: 'Source City' })",
         "success": true,
-        "latencyMs": 127,
+        "latencyMs": 85,
         "tokenUsage": {
-          "promptTokens": 537,
-          "completionTokens": 82,
-          "totalTokens": 619,
+          "promptTokens": 524,
+          "completionTokens": 81,
+          "totalTokens": 605,
           "estimatedCostUsd": 0
         },
         "provider": "local-heuristic",
         "model": "heuristic-v1",
         "details": {
-          "brokenSelector": ".sc-broken-source-input",
+          "brokenSelector": ".drifted-source-box___xyz",
           "healedLocatorCode": "page.getByRole('combobox', { name: 'Source City' })",
           "targetRef": "e12",
           "confidence": 0.98,
@@ -63,22 +63,22 @@
         }
       },
       {
-        "id": "heal-1797158568781-syf5k",
-        "timestamp": "2026-12-13T10:42:48.817Z",
+        "id": "heal-1797159374866-0aylq",
+        "timestamp": "2026-12-13T10:56:14.910Z",
         "kind": "healing",
-        "label": "input#stale_dest_field -> page.getByRole('combobox', { name: 'Destination City' })",
+        "label": "input#deprecated_destination -> page.getByRole('combobox', { name: 'Destination City' })",
         "success": true,
-        "latencyMs": 36,
+        "latencyMs": 44,
         "tokenUsage": {
-          "promptTokens": 539,
-          "completionTokens": 86,
-          "totalTokens": 625,
+          "promptTokens": 527,
+          "completionTokens": 87,
+          "totalTokens": 614,
           "estimatedCostUsd": 0
         },
         "provider": "local-heuristic",
         "model": "heuristic-v1",
         "details": {
-          "brokenSelector": "input#stale_dest_field",
+          "brokenSelector": "input#deprecated_destination",
           "healedLocatorCode": "page.getByRole('combobox', { name: 'Destination City' })",
           "targetRef": "e13",
           "confidence": 0.98,
@@ -87,22 +87,22 @@
         }
       },
       {
-        "id": "heal-1797158569617-0wk0v",
-        "timestamp": "2026-12-13T10:42:49.687Z",
+        "id": "heal-1797159376415-k9qhn",
+        "timestamp": "2026-12-13T10:56:16.521Z",
         "kind": "healing",
-        "label": ".searchButtonWrapper___OLD999 -> page.getByRole('button', { name: 'Search Buses' })",
+        "label": ".searchButtonWrapper___999old -> page.getByRole('button', { name: 'Search Buses' })",
         "success": true,
-        "latencyMs": 70,
+        "latencyMs": 106,
         "tokenUsage": {
-          "promptTokens": 540,
-          "completionTokens": 81,
-          "totalTokens": 621,
+          "promptTokens": 526,
+          "completionTokens": 80,
+          "totalTokens": 606,
           "estimatedCostUsd": 0
         },
         "provider": "local-heuristic",
         "model": "heuristic-v1",
         "details": {
-          "brokenSelector": ".searchButtonWrapper___OLD999",
+          "brokenSelector": ".searchButtonWrapper___999old",
           "healedLocatorCode": "page.getByRole('button', { name: 'Search Buses' })",
           "targetRef": "e14",
           "confidence": 0.98,
@@ -111,36 +111,12 @@
         }
       },
       {
-        "id": "heal-1797158570491-l6m8e",
-        "timestamp": "2026-12-13T10:42:50.551Z",
-        "kind": "healing",
-        "label": "input.legacy-ac-filter -> page.getByRole('checkbox', { name: 'AC' })",
-        "success": true,
-        "latencyMs": 60,
-        "tokenUsage": {
-          "promptTokens": 545,
-          "completionTokens": 72,
-          "totalTokens": 617,
-          "estimatedCostUsd": 0
-        },
-        "provider": "local-heuristic",
-        "model": "heuristic-v1",
-        "details": {
-          "brokenSelector": "input.legacy-ac-filter",
-          "healedLocatorCode": "page.getByRole('checkbox', { name: 'AC' })",
-          "targetRef": "e4",
-          "confidence": 0.98,
-          "verifiedUniqueMatch": true,
-          "attempts": 1
-        }
-      },
-      {
-        "id": "primary-1797158570583-3v5i",
-        "timestamp": "2026-12-13T10:42:50.583Z",
+        "id": "primary-1797159376596-dj09",
+        "timestamp": "2026-12-13T10:56:16.596Z",
         "kind": "primary_ok",
-        "label": "input[aria-label=\"Sleeper\"]",
+        "label": "input[aria-label=\"AC\"]",
         "success": true,
-        "latencyMs": 32,
+        "latencyMs": 63,
         "tokenUsage": {
           "promptTokens": 0,
           "completionTokens": 0,
@@ -149,108 +125,6 @@
         },
         "provider": "local-heuristic",
         "model": "heuristic-v1"
-      },
-      {
-        "id": "heal-1797158571382-25ggx",
-        "timestamp": "2026-12-13T10:42:51.435Z",
-        "kind": "healing",
-        "label": "button.viewSeats___DEAD01 -> page.getByRole('button', { name: 'View Seats' })",
-        "success": true,
-        "latencyMs": 53,
-        "tokenUsage": {
-          "promptTokens": 550,
-          "completionTokens": 77,
-          "totalTokens": 627,
-          "estimatedCostUsd": 0
-        },
-        "provider": "local-heuristic",
-        "model": "heuristic-v1",
-        "details": {
-          "brokenSelector": "button.viewSeats___DEAD01",
-          "healedLocatorCode": "page.getByRole('button', { name: 'View Seats' })",
-          "targetRef": "e19",
-          "confidence": 0.98,
-          "verifiedUniqueMatch": true,
-          "attempts": 1
-        }
-      },
-      {
-        "id": "explore-story-redbus-search-1797158573712",
-        "timestamp": "2026-12-13T10:42:53.712Z",
-        "kind": "explore_freeze",
-        "label": "story-redbus-search: RedBus Bus Search Flow",
-        "success": true,
-        "latencyMs": 176,
-        "tokenUsage": {
-          "promptTokens": 3049,
-          "completionTokens": 320,
-          "totalTokens": 3369,
-          "estimatedCostUsd": 0
-        },
-        "provider": "local-heuristic",
-        "model": "heuristic-v1",
-        "details": {
-          "stepsGenerated": 6,
-          "frozenSpecPath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/tests/specs/frozen/story-redbus-search.frozen.spec.ts"
-        }
-      },
-      {
-        "id": "replay-story-redbus-search-1797158573712",
-        "timestamp": "2026-12-13T10:42:53.712Z",
-        "kind": "frozen_replay",
-        "label": "story-redbus-search (frozen deterministic replay)",
-        "success": true,
-        "latencyMs": 2054,
-        "tokenUsage": {
-          "promptTokens": 0,
-          "completionTokens": 0,
-          "totalTokens": 0,
-          "estimatedCostUsd": 0
-        },
-        "provider": "local-heuristic",
-        "model": "heuristic-v1",
-        "details": {
-          "speedupFactor": 0.09
-        }
-      },
-      {
-        "id": "explore-story-redbus-filter-1797158575759",
-        "timestamp": "2026-12-13T10:42:55.759Z",
-        "kind": "explore_freeze",
-        "label": "story-redbus-filter: RedBus Results Filter and Sort Flow",
-        "success": true,
-        "latencyMs": 127,
-        "tokenUsage": {
-          "promptTokens": 2422,
-          "completionTokens": 223,
-          "totalTokens": 2645,
-          "estimatedCostUsd": 0
-        },
-        "provider": "local-heuristic",
-        "model": "heuristic-v1",
-        "details": {
-          "stepsGenerated": 5,
-          "frozenSpecPath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/tests/specs/frozen/story-redbus-filter.frozen.spec.ts"
-        }
-      },
-      {
-        "id": "replay-story-redbus-filter-1797158575759",
-        "timestamp": "2026-12-13T10:42:55.759Z",
-        "kind": "frozen_replay",
-        "label": "story-redbus-filter (frozen deterministic replay)",
-        "success": true,
-        "latencyMs": 1881,
-        "tokenUsage": {
-          "promptTokens": 0,
-          "completionTokens": 0,
-          "totalTokens": 0,
-          "estimatedCostUsd": 0
-        },
-        "provider": "local-heuristic",
-        "model": "heuristic-v1",
-        "details": {
-          "speedupFactor": 0.07
-        }
       }
     ],
     "qualityGates": {
@@ -264,19 +138,13 @@
         },
         {
           "name": "P95 Healing Latency (ms)",
-          "actual": 127,
+          "actual": 106,
           "threshold": "<= 10000 ms",
           "passed": true
         },
         {
-          "name": "Frozen Replay Pass Rate (%)",
-          "actual": 100,
-          "threshold": ">= 100%",
-          "passed": true
-        },
-        {
           "name": "Avg Tokens per LLM Operation",
-          "actual": 1303,
+          "actual": 608,
           "threshold": "<= 5000",
           "passed": true
         }
@@ -285,69 +153,43 @@
   },
   "prDiffs": [
     {
-      "id": "heal-1797158567850-kxxxw",
-      "timestamp": "2026-12-13T10:42:47.973Z",
-      "filePath": "src/agent-harness/eval/BenchmarkSuite.ts",
-      "line": 78,
-      "oldCode": "    await healing.fill('.sc-broken-source-input', 'Mumbai', {",
-      "newCode": "    await healing.fill('role=combobox[name=/Source City/i]', 'Mumbai', {",
-      "unifiedDiff": "--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -76,5 +76,5 @@\n \n     // Broken locator #1: Drifted CSS class for Source input\n-    await healing.fill('.sc-broken-source-input', 'Mumbai', {\n+    await healing.fill('role=combobox[name=/Source City/i]', 'Mumbai', {\n       intent: 'Enter source city in From input field',\n     });",
-      "prMarkdown": "### 🩹 Self-Healed Locator Suggestion (`heal-1797158567850-kxxxw`)\n- **File**: `src/agent-harness/eval/BenchmarkSuite.ts:78`\n- **Broken Selector**: `.sc-broken-source-input`\n- **Healed Locator**: `page.getByRole('combobox', { name: 'Source City' })`\n- **Accessibility Ref**: `[ref=e12]`\n- **Confidence**: `98%`\n- **Rationale**: Matched broken selector \".sc-broken-source-input\" (Enter source city in From input field) to accessibility node [e12] combobox \"Source City\".\n\n```diff\n--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -76,5 +76,5 @@\n \n     // Broken locator #1: Drifted CSS class for Source input\n-    await healing.fill('.sc-broken-source-input', 'Mumbai', {\n+    await healing.fill('role=combobox[name=/Source City/i]', 'Mumbai', {\n       intent: 'Enter source city in From input field',\n     });\n```\n",
+      "id": "heal-1797159373274-9vcsa",
+      "timestamp": "2026-12-13T10:56:13.356Z",
+      "filePath": "tests/specs/self-healing-harness.spec.ts",
+      "line": 39,
+      "oldCode": "    const srcHeal = await healingPage.fill('.drifted-source-box___xyz', 'Mumbai', {",
+      "newCode": "    const srcHeal = await healingPage.fill('role=combobox[name=/Source City/i]', 'Mumbai', {",
+      "unifiedDiff": "--- a/tests/specs/self-healing-harness.spec.ts\n+++ b/tests/specs/self-healing-harness.spec.ts\n@@ -37,5 +37,5 @@\n \n     // Intentionally broken/drifted selectors simulating production DOM changes\n-    const srcHeal = await healingPage.fill('.drifted-source-box___xyz', 'Mumbai', {\n+    const srcHeal = await healingPage.fill('role=combobox[name=/Source City/i]', 'Mumbai', {\n       intent: 'Enter source city into From input',\n     });",
+      "prMarkdown": "### 🩹 Self-Healed Locator Suggestion (`heal-1797159373274-9vcsa`)\n- **File**: `tests/specs/self-healing-harness.spec.ts:39`\n- **Broken Selector**: `.drifted-source-box___xyz`\n- **Healed Locator**: `page.getByRole('combobox', { name: 'Source City' })`\n- **Accessibility Ref**: `[ref=e12]`\n- **Confidence**: `98%`\n- **Rationale**: Matched broken selector \".drifted-source-box___xyz\" (Enter source city into From input) to accessibility node [e12] combobox \"Source City\".\n\n```diff\n--- a/tests/specs/self-healing-harness.spec.ts\n+++ b/tests/specs/self-healing-harness.spec.ts\n@@ -37,5 +37,5 @@\n \n     // Intentionally broken/drifted selectors simulating production DOM changes\n-    const srcHeal = await healingPage.fill('.drifted-source-box___xyz', 'Mumbai', {\n+    const srcHeal = await healingPage.fill('role=combobox[name=/Source City/i]', 'Mumbai', {\n       intent: 'Enter source city into From input',\n     });\n```\n",
       "confidence": 0.98,
-      "rationale": "Matched broken selector \".sc-broken-source-input\" (Enter source city in From input field) to accessibility node [e12] combobox \"Source City\".",
-      "diffFilePath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/agent-results/diffs/heal-1797158567850-kxxxw.diff"
+      "rationale": "Matched broken selector \".drifted-source-box___xyz\" (Enter source city into From input) to accessibility node [e12] combobox \"Source City\".",
+      "diffFilePath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/agent-results/diffs/heal-1797159373274-9vcsa.diff"
     },
     {
-      "id": "heal-1797158568781-syf5k",
-      "timestamp": "2026-12-13T10:42:48.816Z",
-      "filePath": "src/agent-harness/eval/BenchmarkSuite.ts",
-      "line": 83,
-      "oldCode": "    await healing.fill('input#stale_dest_field', 'Pune', {",
-      "newCode": "    await healing.fill('role=combobox[name=/Destination City/i]', 'Pune', {",
-      "unifiedDiff": "--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -81,5 +81,5 @@\n \n     // Broken locator #2: Renamed legacy ID for Destination input\n-    await healing.fill('input#stale_dest_field', 'Pune', {\n+    await healing.fill('role=combobox[name=/Destination City/i]', 'Pune', {\n       intent: 'Enter destination city in To input field',\n     });",
-      "prMarkdown": "### 🩹 Self-Healed Locator Suggestion (`heal-1797158568781-syf5k`)\n- **File**: `src/agent-harness/eval/BenchmarkSuite.ts:83`\n- **Broken Selector**: `input#stale_dest_field`\n- **Healed Locator**: `page.getByRole('combobox', { name: 'Destination City' })`\n- **Accessibility Ref**: `[ref=e13]`\n- **Confidence**: `98%`\n- **Rationale**: Matched broken selector \"input#stale_dest_field\" (Enter destination city in To input field) to accessibility node [e13] combobox \"Destination City\".\n\n```diff\n--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -81,5 +81,5 @@\n \n     // Broken locator #2: Renamed legacy ID for Destination input\n-    await healing.fill('input#stale_dest_field', 'Pune', {\n+    await healing.fill('role=combobox[name=/Destination City/i]', 'Pune', {\n       intent: 'Enter destination city in To input field',\n     });\n```\n",
+      "id": "heal-1797159374866-0aylq",
+      "timestamp": "2026-12-13T10:56:14.909Z",
+      "filePath": "tests/specs/self-healing-harness.spec.ts",
+      "line": 49,
+      "oldCode": "    const destHeal = await healingPage.fill('input#deprecated_destination', 'Pune', {",
+      "newCode": "    const destHeal = await healingPage.fill('role=combobox[name=/Destination City/i]', 'Pune', {",
+      "unifiedDiff": "--- a/tests/specs/self-healing-harness.spec.ts\n+++ b/tests/specs/self-healing-harness.spec.ts\n@@ -47,5 +47,5 @@\n     expect(srcHeal!.prDiff?.unifiedDiff).toContain('+++ b/');\n \n-    const destHeal = await healingPage.fill('input#deprecated_destination', 'Pune', {\n+    const destHeal = await healingPage.fill('role=combobox[name=/Destination City/i]', 'Pune', {\n       intent: 'Enter destination city into To input',\n     });",
+      "prMarkdown": "### 🩹 Self-Healed Locator Suggestion (`heal-1797159374866-0aylq`)\n- **File**: `tests/specs/self-healing-harness.spec.ts:49`\n- **Broken Selector**: `input#deprecated_destination`\n- **Healed Locator**: `page.getByRole('combobox', { name: 'Destination City' })`\n- **Accessibility Ref**: `[ref=e13]`\n- **Confidence**: `98%`\n- **Rationale**: Matched broken selector \"input#deprecated_destination\" (Enter destination city into To input) to accessibility node [e13] combobox \"Destination City\".\n\n```diff\n--- a/tests/specs/self-healing-harness.spec.ts\n+++ b/tests/specs/self-healing-harness.spec.ts\n@@ -47,5 +47,5 @@\n     expect(srcHeal!.prDiff?.unifiedDiff).toContain('+++ b/');\n \n-    const destHeal = await healingPage.fill('input#deprecated_destination', 'Pune', {\n+    const destHeal = await healingPage.fill('role=combobox[name=/Destination City/i]', 'Pune', {\n       intent: 'Enter destination city into To input',\n     });\n```\n",
       "confidence": 0.98,
-      "rationale": "Matched broken selector \"input#stale_dest_field\" (Enter destination city in To input field) to accessibility node [e13] combobox \"Destination City\".",
-      "diffFilePath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/agent-results/diffs/heal-1797158568781-syf5k.diff"
+      "rationale": "Matched broken selector \"input#deprecated_destination\" (Enter destination city into To input) to accessibility node [e13] combobox \"Destination City\".",
+      "diffFilePath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/agent-results/diffs/heal-1797159374866-0aylq.diff"
     },
     {
-      "id": "heal-1797158569617-0wk0v",
-      "timestamp": "2026-12-13T10:42:49.686Z",
-      "filePath": "src/agent-harness/eval/BenchmarkSuite.ts",
-      "line": 88,
-      "oldCode": "    await healing.click('.searchButtonWrapper___OLD999', {",
-      "newCode": "    await healing.click('role=button[name=/Search Buses/i]', {",
-      "unifiedDiff": "--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -86,5 +86,5 @@\n \n     // Broken locator #3: Hashed CSS-module class changed on Search button\n-    await healing.click('.searchButtonWrapper___OLD999', {\n+    await healing.click('role=button[name=/Search Buses/i]', {\n       intent: 'Click Search buses submit button',\n     });",
-      "prMarkdown": "### 🩹 Self-Healed Locator Suggestion (`heal-1797158569617-0wk0v`)\n- **File**: `src/agent-harness/eval/BenchmarkSuite.ts:88`\n- **Broken Selector**: `.searchButtonWrapper___OLD999`\n- **Healed Locator**: `page.getByRole('button', { name: 'Search Buses' })`\n- **Accessibility Ref**: `[ref=e14]`\n- **Confidence**: `98%`\n- **Rationale**: Matched broken selector \".searchButtonWrapper___OLD999\" (Click Search buses submit button) to accessibility node [e14] button \"Search Buses\".\n\n```diff\n--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -86,5 +86,5 @@\n \n     // Broken locator #3: Hashed CSS-module class changed on Search button\n-    await healing.click('.searchButtonWrapper___OLD999', {\n+    await healing.click('role=button[name=/Search Buses/i]', {\n       intent: 'Click Search buses submit button',\n     });\n```\n",
+      "id": "heal-1797159376415-k9qhn",
+      "timestamp": "2026-12-13T10:56:16.520Z",
+      "filePath": "tests/specs/self-healing-harness.spec.ts",
+      "line": 54,
+      "oldCode": "    const btnHeal = await healingPage.click('.searchButtonWrapper___999old', {",
+      "newCode": "    const btnHeal = await healingPage.click('role=button[name=/Search Buses/i]', {",
+      "unifiedDiff": "--- a/tests/specs/self-healing-harness.spec.ts\n+++ b/tests/specs/self-healing-harness.spec.ts\n@@ -52,5 +52,5 @@\n     expect(destHeal!.healed).toBe(true);\n \n-    const btnHeal = await healingPage.click('.searchButtonWrapper___999old', {\n+    const btnHeal = await healingPage.click('role=button[name=/Search Buses/i]', {\n       intent: 'Click Search buses button',\n     });",
+      "prMarkdown": "### 🩹 Self-Healed Locator Suggestion (`heal-1797159376415-k9qhn`)\n- **File**: `tests/specs/self-healing-harness.spec.ts:54`\n- **Broken Selector**: `.searchButtonWrapper___999old`\n- **Healed Locator**: `page.getByRole('button', { name: 'Search Buses' })`\n- **Accessibility Ref**: `[ref=e14]`\n- **Confidence**: `98%`\n- **Rationale**: Matched broken selector \".searchButtonWrapper___999old\" (Click Search buses button) to accessibility node [e14] button \"Search Buses\".\n\n```diff\n--- a/tests/specs/self-healing-harness.spec.ts\n+++ b/tests/specs/self-healing-harness.spec.ts\n@@ -52,5 +52,5 @@\n     expect(destHeal!.healed).toBe(true);\n \n-    const btnHeal = await healingPage.click('.searchButtonWrapper___999old', {\n+    const btnHeal = await healingPage.click('role=button[name=/Search Buses/i]', {\n       intent: 'Click Search buses button',\n     });\n```\n",
       "confidence": 0.98,
-      "rationale": "Matched broken selector \".searchButtonWrapper___OLD999\" (Click Search buses submit button) to accessibility node [e14] button \"Search Buses\".",
-      "diffFilePath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/agent-results/diffs/heal-1797158569617-0wk0v.diff"
-    },
-    {
-      "id": "heal-1797158570491-l6m8e",
-      "timestamp": "2026-12-13T10:42:50.550Z",
-      "filePath": "src/agent-harness/eval/BenchmarkSuite.ts",
-      "line": 95,
-      "oldCode": "    await healing.check('input.legacy-ac-filter', {",
-      "newCode": "    await healing.check('role=checkbox[name=/AC/i]', {",
-      "unifiedDiff": "--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -93,5 +93,5 @@\n \n     // Broken locator #4: Legacy class on AC filter checkbox\n-    await healing.check('input.legacy-ac-filter', {\n+    await healing.check('role=checkbox[name=/AC/i]', {\n       intent: 'Check AC bus filter checkbox',\n     });",
-      "prMarkdown": "### 🩹 Self-Healed Locator Suggestion (`heal-1797158570491-l6m8e`)\n- **File**: `src/agent-harness/eval/BenchmarkSuite.ts:95`\n- **Broken Selector**: `input.legacy-ac-filter`\n- **Healed Locator**: `page.getByRole('checkbox', { name: 'AC' })`\n- **Accessibility Ref**: `[ref=e4]`\n- **Confidence**: `98%`\n- **Rationale**: Matched broken selector \"input.legacy-ac-filter\" (Check AC bus filter checkbox) to accessibility node [e4] checkbox \"AC\".\n\n```diff\n--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -93,5 +93,5 @@\n \n     // Broken locator #4: Legacy class on AC filter checkbox\n-    await healing.check('input.legacy-ac-filter', {\n+    await healing.check('role=checkbox[name=/AC/i]', {\n       intent: 'Check AC bus filter checkbox',\n     });\n```\n",
-      "confidence": 0.98,
-      "rationale": "Matched broken selector \"input.legacy-ac-filter\" (Check AC bus filter checkbox) to accessibility node [e4] checkbox \"AC\".",
-      "diffFilePath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/agent-results/diffs/heal-1797158570491-l6m8e.diff"
-    },
-    {
-      "id": "heal-1797158571382-25ggx",
-      "timestamp": "2026-12-13T10:42:51.434Z",
-      "filePath": "src/agent-harness/eval/BenchmarkSuite.ts",
-      "line": 105,
-      "oldCode": "    await healing.click('button.viewSeats___DEAD01', {",
-      "newCode": "    await healing.click('role=button[name=/View Seats/i]', {",
-      "unifiedDiff": "--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -103,5 +103,5 @@\n \n     // Broken locator #5: Drifted hashed button class on View Seats\n-    await healing.click('button.viewSeats___DEAD01', {\n+    await healing.click('role=button[name=/View Seats/i]', {\n       intent: 'Click View Seats button',\n     });",
-      "prMarkdown": "### 🩹 Self-Healed Locator Suggestion (`heal-1797158571382-25ggx`)\n- **File**: `src/agent-harness/eval/BenchmarkSuite.ts:105`\n- **Broken Selector**: `button.viewSeats___DEAD01`\n- **Healed Locator**: `page.getByRole('button', { name: 'View Seats' })`\n- **Accessibility Ref**: `[ref=e19]`\n- **Confidence**: `98%`\n- **Rationale**: Matched broken selector \"button.viewSeats___DEAD01\" (Click View Seats button) to accessibility node [e19] button \"View Seats\".\n\n```diff\n--- a/src/agent-harness/eval/BenchmarkSuite.ts\n+++ b/src/agent-harness/eval/BenchmarkSuite.ts\n@@ -103,5 +103,5 @@\n \n     // Broken locator #5: Drifted hashed button class on View Seats\n-    await healing.click('button.viewSeats___DEAD01', {\n+    await healing.click('role=button[name=/View Seats/i]', {\n       intent: 'Click View Seats button',\n     });\n```\n",
-      "confidence": 0.98,
-      "rationale": "Matched broken selector \"button.viewSeats___DEAD01\" (Click View Seats button) to accessibility node [e19] button \"View Seats\".",
-      "diffFilePath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/agent-results/diffs/heal-1797158571382-25ggx.diff"
+      "rationale": "Matched broken selector \".searchButtonWrapper___999old\" (Click Search buses button) to accessibility node [e14] button \"Search Buses\".",
+      "diffFilePath": "/Users/mohit/Gemini_Anitigravity/redbus-tests/agent-results/diffs/heal-1797159376415-k9qhn.diff"
     }
   ]
 }
